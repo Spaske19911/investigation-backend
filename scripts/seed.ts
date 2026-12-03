@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { loadConfig } from '../src/config.js'
+import { openDatabase } from '../src/database.js'
 import { openCaseStore } from '../src/db.js'
 import { parseScenario } from '../src/shared/schema/parseScenario.js'
 
@@ -24,7 +25,8 @@ const files = targets.flatMap((t) =>
     : [t],
 )
 
-const store = openCaseStore(config.databaseUrl, config.databaseAuthToken)
+const database = openDatabase(config.databaseUrl, config.databaseAuthToken)
+const store = openCaseStore(database)
 let saved = 0
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
@@ -46,5 +48,5 @@ for (const file of files) {
   saved++
   console.log(`✓ ${basename(file)} → ${summary.id} (Ep. ${summary.episode}, level ${summary.level}) ${created ? 'added' : 'replaced'}`)
 }
-store.close()
+database.close()
 console.log(`\n${saved}/${files.length} cases saved to ${config.databaseUrl}`)

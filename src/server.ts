@@ -5,11 +5,13 @@
 import express from 'express'
 import { createApp } from './createApp.js'
 import { loadConfig } from './config.js'
+import { openAccountStore } from './accounts.js'
+import { openDatabase } from './database.js'
 import { openCaseStore } from './db.js'
 
 const config = loadConfig()
-const store = openCaseStore(config.databaseUrl, config.databaseAuthToken)
-const app = createApp(store, config, express())
+const database = openDatabase(config.databaseUrl, config.databaseAuthToken)
+const app = createApp({ cases: openCaseStore(database), accounts: openAccountStore(database) }, config, express())
 
 export default app
 
@@ -24,7 +26,7 @@ if (!process.env.VERCEL) {
   })
   const shutdown = () =>
     server.close(() => {
-      store.close()
+      database.close()
       process.exit(0)
     })
   process.on('SIGINT', shutdown)

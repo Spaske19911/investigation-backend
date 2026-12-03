@@ -1,6 +1,5 @@
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { createClient, type Row } from '@libsql/client'
+import type { Row } from '@libsql/client'
+import type { Database } from './database.js'
 import { resolveDifficulty } from './shared/engine/difficulty.js'
 import type { Scenario } from './shared/types/scenario.js'
 
@@ -44,52 +43,9 @@ function toSummary(row: Row): CaseSummary {
 
 export type CaseStore = ReturnType<typeof openCaseStore>
 
-/**
- * Opens the case store. `url` is a libSQL URL:
- *   file:./data/noir.db        local SQLite file (development)
- *   libsql://<db>.turso.io     Turso, hosted (Vercel and other serverless hosts)
- *   :memory:                   tests
- */
-export function openCaseStore(url: string, authToken?: string) {
-  // Vercel has no lasting disk: without a hosted database every query fails with this reason
-  // (shown by /health) instead of the function crashing at startup.
-  const configError =
-    url.startsWith('file:') && process.env.VERCEL
-      ? 'No database configured. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN (or DATABASE_URL) in the Vercel project.'
-      : null
-  if (configError) url = ':memory:'
-  else if (url.startsWith('file:')) mkdirSync(dirname(url.slice('file:'.length)), { recursive: true })
-  const db = createClient({ url, authToken: authToken || undefined })
-
-  // Created on first use, so a cold serverless start costs one round trip.
-  let ready: Promise<unknown> | null = null
-  const init = () =>
-    (ready ??= db
-      .execute(
-        `CREATE TABLE IF NOT EXISTS cases (
-          id          TEXT PRIMARY KEY,
-          episode     INTEGER NOT NULL,
-          title       TEXT NOT NULL,
-          tagline     TEXT NOT NULL,
-          setting     TEXT NOT NULL,
-          difficulty  INTEGER,
-          level       INTEGER NOT NULL,
-          counts      TEXT NOT NULL,
-          data        TEXT NOT NULL,
-          created_at  TEXT NOT NULL,
-          updated_at  TEXT NOT NULL
-        )`,
-      )
-      .catch((e) => {
-        ready = null
-        throw e
-      }))
-
-  const query = async (sql: string, args: Record<string, string | number | null> | (string | number)[] = []) => {
-    if (configError) throw new Error(configError)
-    await init()
-    return db.execute({ sql, args })
-  }
+/** The case library, stored in the `cases` table. */
+export function openCaseStore(database: Database) {
+  const query = database.query
 
   return {
     async list(): Promise<CaseSummary[]> {
@@ -150,10 +106,6 @@ export function openCaseStore(url: string, authToken?: string) {
 
     async remove(id: string): Promise<boolean> {
       return (await query('DELETE FROM cases WHERE id = ?', [id])).rowsAffected > 0
-    },
-
-    close() {
-      db.close()
     },
   }
 }

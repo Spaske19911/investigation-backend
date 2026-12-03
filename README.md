@@ -44,6 +44,27 @@ Reads are public. Writes need `Authorization: Bearer <ADMIN_TOKEN>`. If
 
 The body can be the case itself or `{ "scenario": … }`.
 
+### Accounts and progress
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/auth/register` | `{ email, password }` (password ≥ 8 characters). Returns 201 `{ user, token, expiresAt }`, or 409 if the email is taken |
+| POST | `/api/auth/login` | `{ email, password }`. Returns `{ user, token, expiresAt }`, or 401 "Wrong email or password." |
+| GET | `/api/auth/me` | 🔑 `{ user }` |
+| POST | `/api/auth/logout` | 🔑 Ends this session (204) |
+| GET | `/api/progress` | 🔑 `{ progress: { [caseId]: { data, updatedAt } } }` |
+| PUT | `/api/progress/:caseId` | 🔑 `{ data, updatedAt }`. 409 if the server's copy is newer |
+| DELETE | `/api/progress/:caseId` | 🔑 204 |
+
+🔑 = `Authorization: Bearer <token>` from register or login.
+
+- **Passwords:** hashed with scrypt from Node's crypto module and never stored in plain text.
+- **Sessions:** last 30 days. Only a SHA-256 hash of each token is stored, so a copy of
+  the database contains no usable logins.
+- **Login limit:** register and login allow 20 attempts per 15 minutes per IP address.
+- **Emails:** compared in lower case, so `Ana@X.com` and `ana@x.com` are one account.
+- **Tables:** `users`, `sessions` and `progress` are created automatically.
+
 Errors:
 - 400: the body is not valid JSON;
 - 401: the token is missing or wrong;

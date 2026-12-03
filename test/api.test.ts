@@ -4,25 +4,28 @@ import type { AddressInfo } from 'node:net'
 import { after, before, describe, test } from 'node:test'
 import { createApp } from '../src/createApp.js'
 import { loadConfig } from '../src/config.js'
+import { openAccountStore } from '../src/accounts.js'
+import { openDatabase } from '../src/database.js'
 import { openCaseStore } from '../src/db.js'
 
 const TOKEN = 'test-token'
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/case.json', import.meta.url), 'utf8'))
 
-const store = openCaseStore(':memory:')
+const database = openDatabase(':memory:')
+const stores = { cases: openCaseStore(database), accounts: openAccountStore(database) }
 const config = { ...loadConfig({}), adminToken: TOKEN }
 let base = ''
 let close = () => {}
 
 before(async () => {
-  const server = createApp(store, config).listen(0)
+  const server = createApp(stores, config).listen(0)
   await new Promise((r) => server.once('listening', r))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   close = () => server.close()
 })
 after(() => {
   close()
-  store.close()
+  database.close()
 })
 
 // oxlint-disable-next-line no-explicit-any
@@ -112,7 +115,7 @@ describe('cases API', () => {
 
 describe('read-only mode', () => {
   test('without ADMIN_TOKEN writes are disabled', async () => {
-    const ro = createApp(store, { ...config, adminToken: '' }).listen(0)
+    const ro = createApp(stores, { ...config, adminToken: '' }).listen(0)
     await new Promise((r) => ro.once('listening', r))
     const url = `http://127.0.0.1:${(ro.address() as AddressInfo).port}/api/cases`
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' }, body: '{}' })

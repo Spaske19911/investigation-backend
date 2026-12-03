@@ -1,12 +1,22 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type Express } from 'express'
 import type { Config } from './config.js'
+import type { AccountStore } from './accounts.js'
 import type { CaseStore } from './db.js'
+import { authRouter } from './routes/auth.js'
 import { casesRouter } from './routes/cases.js'
+import { progressRouter } from './routes/progress.js'
+
+export interface Stores {
+  cases: CaseStore
+  accounts: AccountStore
+}
 
 /** Sets up routes on `app` (server.ts passes its own, so Vercel sees the express import there). */
-export function createApp(store: CaseStore, config: Config, app: Express = express()) {
+export function createApp({ cases: store, accounts }: Stores, config: Config, app: Express = express()) {
   app.disable('x-powered-by')
+  // Behind Vercel's (or any host's) proxy: req.ip is the player's address, for the login limit.
+  app.set('trust proxy', 1)
 
   app.use(
     cors({
@@ -29,6 +39,8 @@ export function createApp(store: CaseStore, config: Config, app: Express = expre
     res.json({ name: 'Noir Casefiles API', health: '/health', cases: '/api/cases' })
   })
   app.use('/api/cases', casesRouter(store, config))
+  app.use('/api/auth', authRouter(accounts))
+  app.use('/api/progress', progressRouter(accounts))
 
   app.use((req, res) => {
     res.status(404).json({ error: `No route ${req.method} ${req.path}` })
