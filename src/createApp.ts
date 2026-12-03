@@ -18,8 +18,11 @@ export function createApp(store: CaseStore, config: Config) {
   )
   app.use(express.json({ limit: config.bodyLimit }))
 
-  app.get('/health', (_req, res) => {
-    res.json({ ok: true, cases: store.list().length, writes: Boolean(config.adminToken) })
+  app.get('/health', async (_req, res) => {
+    res.json({ ok: true, cases: await store.count(), writes: Boolean(config.adminToken) })
+  })
+  app.get('/', (_req, res) => {
+    res.json({ name: 'Noir Casefiles API', health: '/health', cases: '/api/cases' })
   })
   app.use('/api/cases', casesRouter(store, config))
 

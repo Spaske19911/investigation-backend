@@ -24,7 +24,7 @@ const files = targets.flatMap((t) =>
     : [t],
 )
 
-const store = openCaseStore(config.databasePath)
+const store = openCaseStore(config.databaseUrl, config.databaseAuthToken)
 let saved = 0
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
@@ -42,9 +42,9 @@ for (const file of files) {
     console.log(`– ${basename(file)}: "${result.scenario.id}" is built into the game, skipped`)
     continue
   }
-  const { created, summary } = store.save(result.scenario)
+  const { created, summary } = await store.save(result.scenario)
   saved++
   console.log(`✓ ${basename(file)} → ${summary.id} (Ep. ${summary.episode}, level ${summary.level}) ${created ? 'added' : 'replaced'}`)
 }
 store.close()
-console.log(`\n${saved}/${files.length} cases saved to ${config.databasePath}`)
+console.log(`\n${saved}/${files.length} cases saved to ${config.databaseUrl}`)

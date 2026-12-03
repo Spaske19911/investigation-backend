@@ -7,7 +7,7 @@ RUN npm run build
 
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production DATABASE_PATH=/data/noir.db
+ENV NODE_ENV=production DATABASE_URL=file:/data/noir.db
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist

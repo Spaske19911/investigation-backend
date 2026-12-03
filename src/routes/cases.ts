@@ -27,9 +27,10 @@ export function casesRouter(store: CaseStore, config: Config): Router {
   const router = Router()
   const admin = requireAdmin(config.adminToken)
 
-  /** Library listing: summaries only. */
-  router.get('/', (_req, res) => {
-    res.json({ cases: store.list() })
+  /** Library listing: summaries, or `?full=1` for `{ summary, scenario }` of every case. */
+  router.get('/', async (req, res) => {
+    const full = req.query.full === '1' || req.query.full === 'true'
+    res.json({ cases: full ? await store.listFull() : await store.list() })
   })
 
   /** Dry run: would this case be accepted? Nothing is stored. */
@@ -42,8 +43,8 @@ export function casesRouter(store: CaseStore, config: Config): Router {
     )
   })
 
-  router.get('/:id', (req, res) => {
-    const found = store.get(req.params.id)
+  router.get('/:id', async (req, res) => {
+    const found = await store.get(req.params.id)
     if (!found) {
       res.status(404).json({ error: `No case "${req.params.id}".` })
       return
@@ -52,32 +53,32 @@ export function casesRouter(store: CaseStore, config: Config): Router {
   })
 
   /** Create. 409 if the id is taken; send `?overwrite=1` (or use PUT) to replace. */
-  router.post('/', admin, (req, res) => {
+  router.post('/', admin, async (req, res) => {
     const parsed = readCase(req.body, res, config)
     if (!parsed) return
     const overwrite = req.query.overwrite === '1' || req.query.overwrite === 'true'
-    if (!overwrite && store.exists(parsed.scenario.id)) {
+    if (!overwrite && (await store.exists(parsed.scenario.id))) {
       res.status(409).json({ error: `A case "${parsed.scenario.id}" already exists.`, exists: true })
       return
     }
-    const { summary, created } = store.save(parsed.scenario)
+    const { summary, created } = await store.save(parsed.scenario)
     res.status(created ? 201 : 200).json({ case: summary, created, warnings: parsed.warnings })
   })
 
   /** Create or replace the case with this id. */
-  router.put('/:id', admin, (req, res) => {
+  router.put('/:id', admin, async (req, res) => {
     const parsed = readCase(req.body, res, config)
     if (!parsed) return
     if (parsed.scenario.id !== req.params.id) {
       res.status(400).json({ error: `The URL says "${req.params.id}" but the case's id is "${parsed.scenario.id}".` })
       return
     }
-    const { summary, created } = store.save(parsed.scenario)
+    const { summary, created } = await store.save(parsed.scenario)
     res.status(created ? 201 : 200).json({ case: summary, created, warnings: parsed.warnings })
   })
 
-  router.delete('/:id', admin, (req, res) => {
-    if (!store.remove(String(req.params.id))) {
+  router.delete('/:id', admin, async (req, res) => {
+    if (!(await store.remove(String(req.params.id)))) {
       res.status(404).json({ error: `No case "${req.params.id}".` })
       return
     }

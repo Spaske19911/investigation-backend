@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { after, before, describe, test } from 'node:test'
-import { createApp } from '../src/app'
+import { createApp } from '../src/createApp'
 import { loadConfig } from '../src/config'
 import { openCaseStore } from '../src/db'
 
@@ -73,6 +73,10 @@ describe('cases API', () => {
       [fixture.id],
     )
     assert.equal(list.cases[0].scenario, undefined, 'list has summaries only')
+
+    const full = await json(await call('GET', '/api/cases?full=1'))
+    assert.deepEqual(full.cases[0].scenario, fixture)
+    assert.equal(full.cases[0].summary.id, fixture.id)
 
     const one = await json(await call('GET', `/api/cases/${fixture.id}`))
     assert.deepEqual(one.scenario, fixture)

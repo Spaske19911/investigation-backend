@@ -13,7 +13,9 @@ function list(value: string | undefined, fallback: string[]): string[] {
 
 export interface Config {
   port: number
-  databasePath: string
+  /** libSQL URL: file:… locally, libsql://… for Turso (needed on Vercel). */
+  databaseUrl: string
+  databaseAuthToken: string
   /** Bearer token for writes. Empty = writes disabled (read-only API). */
   adminToken: string
   /** Allowed browser origins; ["*"] allows any. */
@@ -26,7 +28,9 @@ export interface Config {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: Number(env.PORT) || 8787,
-    databasePath: env.DATABASE_PATH || './data/noir.db',
+    // TURSO_* are the names Vercel's Turso integration sets.
+    databaseUrl: env.DATABASE_URL || env.TURSO_DATABASE_URL || 'file:./data/noir.db',
+    databaseAuthToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || '',
     adminToken: env.ADMIN_TOKEN ?? '',
     corsOrigins: list(env.CORS_ORIGINS, ['http://localhost:5173']),
     reservedIds: list(env.RESERVED_IDS, ['harbor-lights']),

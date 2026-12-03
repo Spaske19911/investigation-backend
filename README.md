@@ -1,8 +1,8 @@
 # Noir Casefiles — backend
 
 A small API that stores cases, so every computer and phone sees the same case
-library. Built with Express and TypeScript. Cases are kept in SQLite through Node's built-in
-`node:sqlite`, so there is nothing native to install.
+library. Built with Express and TypeScript. Cases are kept in SQLite through libSQL: a
+local file in development, and [Turso](https://turso.tech), hosted SQLite, on Vercel.
 
 Every case is checked with **the game's own validator**, the same rules as the
 in-app importer. The validator is copied from the frontend into `src/shared/`.
@@ -16,13 +16,14 @@ npm run seed                # optional: load ../investigation/src/data/scenarios
 npm run dev                 # http://localhost:8787
 ```
 
-Node 22.13 or newer is required (`node:sqlite`).
+Node 22 or newer is required.
 
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Starts the API and restarts it when files change |
 | `npm run build` / `npm start` | Bundles to `dist/server.js` / runs it |
 | `npm test` | API tests (in-memory database) |
+| `npm run check` | Type check + tests (needs dev dependencies; the build doesn't) |
 | `npm run seed -- [files or folders]` | Loads case JSON files into the database; invalid ones are skipped and listed |
 | `npm run sync:shared` | Copies the case schema and validator from the frontend again |
 
@@ -34,7 +35,7 @@ Reads are public. Writes need `Authorization: Bearer <ADMIN_TOKEN>`. If
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/health` | `{ ok, cases, writes }` |
-| GET | `/api/cases` | Library: summaries only (id, episode, title, tagline, setting, difficulty, level, counts, dates) |
+| GET | `/api/cases` | Library: summaries only (id, episode, title, tagline, setting, difficulty, level, counts, dates). `?full=1` returns `{ summary, scenario }` for every case |
 | GET | `/api/cases/:id` | `{ summary, scenario }`, the full case |
 | POST | `/api/cases/validate` | Dry run: `{ ok, warnings, acts }` or `{ ok: false, errors }` |
 | POST | `/api/cases` | 🔒 Add a case. 201; 409 if the id exists (add `?overwrite=1` to replace) |
@@ -64,16 +65,35 @@ curl -X POST localhost:8787/api/cases \
 any of them in the game, run `npm run sync:shared`. Set `FRONTEND_DIR` if the
 frontend isn't at `../investigation`.
 
-## Deploy
+## Deploy to Vercel
 
-Any Node host with a **persistent disk** works, for example Render, Railway or
-Fly.io with a volume. A Docker image is included:
+1. **Create the database.** In the Vercel project go to Storage, then Marketplace, then **Turso**, and
+   connect a database. This sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+   Or create one at turso.tech and set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` yourself.
+2. **Environment variables** (Project, then Settings, then Environment Variables):
+   - `ADMIN_TOKEN`: `openssl rand -hex 32`
+   - `CORS_ORIGINS`: the game's URL, for example `https://your-game.vercel.app`
+3. **Deploy.** Vercel detects Express from `src/server.ts`, which exports the app,
+   so no `vercel.json` or build settings are needed.
+4. **Load the cases** into the hosted database from your machine:
+   ```bash
+   DATABASE_URL=libsql://… DATABASE_AUTH_TOKEN=… npm run seed
+   ```
+5. Check `https://<api>.vercel.app/health`. It should show `{"ok":true,"cases":N,"writes":true}`.
+
+Vercel functions have no lasting disk, so a `file:` database **doesn't work
+there**. The API would start, but saved cases would disappear.
+
+## Deploy elsewhere (a Node server with a disk)
+
+On Render, Railway or Fly.io with a volume, a local file is enough:
+`DATABASE_URL=file:/data/noir.db`. Use the build command `npm install && npm run build`
+and the start command `npm start`. The build only bundles with esbuild, so it works
+even when the host skips devDependencies. Type checking is `npm run check`.
+
+A Docker image is included:
 
 ```bash
 docker build -t noir-casefiles-api .
 docker run -p 8787:8787 -v noir-data:/data -e ADMIN_TOKEN=… -e CORS_ORIGINS=https://your-app.vercel.app noir-casefiles-api
 ```
-
-Set `CORS_ORIGINS` to the game's URL. Serverless platforms such as Vercel
-functions have no lasting disk, so they need another database instead of the
-SQLite file.

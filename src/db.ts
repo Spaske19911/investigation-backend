@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { createClient, type Row } from '@libsql/client'
 import { resolveDifficulty } from './shared/engine/difficulty'
 import type { Scenario } from './shared/types/scenario'
 
@@ -25,112 +25,123 @@ export interface StoredCase {
   scenario: Scenario
 }
 
-interface Row {
-  id: string
-  episode: number
-  title: string
-  tagline: string
-  setting: string
-  difficulty: number | null
-  level: number
-  counts: string
-  data: string
-  created_at: string
-  updated_at: string
-}
-
 const SUMMARY_COLUMNS = 'id, episode, title, tagline, setting, difficulty, level, counts, created_at, updated_at'
 
-function toSummary(row: Omit<Row, 'data'>): CaseSummary {
+function toSummary(row: Row): CaseSummary {
   return {
-    id: row.id,
-    episode: row.episode,
-    title: row.title,
-    tagline: row.tagline,
-    setting: row.setting,
-    difficulty: row.difficulty,
-    level: row.level,
-    counts: JSON.parse(row.counts),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    id: String(row.id),
+    episode: Number(row.episode),
+    title: String(row.title),
+    tagline: String(row.tagline),
+    setting: String(row.setting),
+    difficulty: row.difficulty === null ? null : Number(row.difficulty),
+    level: Number(row.level),
+    counts: JSON.parse(String(row.counts)),
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
   }
 }
 
 export type CaseStore = ReturnType<typeof openCaseStore>
 
-/** Opens (and creates if needed) the SQLite case store. Pass ":memory:" for tests. */
-export function openCaseStore(path: string) {
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
-  const db = new DatabaseSync(path)
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS cases (
-      id          TEXT PRIMARY KEY,
-      episode     INTEGER NOT NULL,
-      title       TEXT NOT NULL,
-      tagline     TEXT NOT NULL,
-      setting     TEXT NOT NULL,
-      difficulty  INTEGER,
-      level       INTEGER NOT NULL,
-      counts      TEXT NOT NULL,
-      data        TEXT NOT NULL,
-      created_at  TEXT NOT NULL,
-      updated_at  TEXT NOT NULL
-    );
-  `)
+/**
+ * Opens the case store. `url` is a libSQL URL:
+ *   file:./data/noir.db        local SQLite file (development)
+ *   libsql://<db>.turso.io     Turso, hosted (Vercel and other serverless hosts)
+ *   :memory:                   tests
+ */
+export function openCaseStore(url: string, authToken?: string) {
+  if (url.startsWith('file:')) mkdirSync(dirname(url.slice('file:'.length)), { recursive: true })
+  const db = createClient({ url, authToken: authToken || undefined })
 
-  const listStmt = db.prepare(`SELECT ${SUMMARY_COLUMNS} FROM cases ORDER BY episode, title`)
-  const getStmt = db.prepare(`SELECT * FROM cases WHERE id = ?`)
-  const existsStmt = db.prepare(`SELECT 1 FROM cases WHERE id = ?`)
-  const deleteStmt = db.prepare(`DELETE FROM cases WHERE id = ?`)
-  const upsertStmt = db.prepare(`
-    INSERT INTO cases (id, episode, title, tagline, setting, difficulty, level, counts, data, created_at, updated_at)
-    VALUES (:id, :episode, :title, :tagline, :setting, :difficulty, :level, :counts, :data, :now, :now)
-    ON CONFLICT(id) DO UPDATE SET
-      episode = excluded.episode, title = excluded.title, tagline = excluded.tagline,
-      setting = excluded.setting, difficulty = excluded.difficulty, level = excluded.level,
-      counts = excluded.counts, data = excluded.data, updated_at = excluded.updated_at
-  `)
+  // Created on first use, so a cold serverless start costs one round trip.
+  let ready: Promise<unknown> | null = null
+  const init = () =>
+    (ready ??= db
+      .execute(
+        `CREATE TABLE IF NOT EXISTS cases (
+          id          TEXT PRIMARY KEY,
+          episode     INTEGER NOT NULL,
+          title       TEXT NOT NULL,
+          tagline     TEXT NOT NULL,
+          setting     TEXT NOT NULL,
+          difficulty  INTEGER,
+          level       INTEGER NOT NULL,
+          counts      TEXT NOT NULL,
+          data        TEXT NOT NULL,
+          created_at  TEXT NOT NULL,
+          updated_at  TEXT NOT NULL
+        )`,
+      )
+      .catch((e) => {
+        ready = null
+        throw e
+      }))
+
+  const query = async (sql: string, args: Record<string, string | number | null> | (string | number)[] = []) => {
+    await init()
+    return db.execute({ sql, args })
+  }
 
   return {
-    list(): CaseSummary[] {
-      return (listStmt.all() as unknown as Omit<Row, 'data'>[]).map(toSummary)
+    async list(): Promise<CaseSummary[]> {
+      const rs = await query(`SELECT ${SUMMARY_COLUMNS} FROM cases ORDER BY episode, title`)
+      return rs.rows.map(toSummary)
     },
 
-    get(id: string): StoredCase | undefined {
-      const row = getStmt.get(id) as unknown as Row | undefined
-      return row && { summary: toSummary(row), scenario: JSON.parse(row.data) }
+    /** Every case in full, in library order. */
+    async listFull(): Promise<StoredCase[]> {
+      const rs = await query('SELECT * FROM cases ORDER BY episode, title')
+      return rs.rows.map((row) => ({ summary: toSummary(row), scenario: JSON.parse(String(row.data)) }))
     },
 
-    exists(id: string): boolean {
-      return existsStmt.get(id) !== undefined
+    async count(): Promise<number> {
+      const rs = await query('SELECT COUNT(*) AS n FROM cases')
+      return Number(rs.rows[0].n)
+    },
+
+    async get(id: string): Promise<StoredCase | undefined> {
+      const row = (await query('SELECT * FROM cases WHERE id = ?', [id])).rows[0]
+      return row && { summary: toSummary(row), scenario: JSON.parse(String(row.data)) }
+    },
+
+    async exists(id: string): Promise<boolean> {
+      return (await query('SELECT 1 FROM cases WHERE id = ?', [id])).rows.length > 0
     },
 
     /** Inserts or replaces. The scenario must already be validated. */
-    save(scenario: Scenario): { summary: CaseSummary; created: boolean } {
-      const created = !this.exists(scenario.id)
-      upsertStmt.run({
-        id: scenario.id,
-        episode: scenario.episode,
-        title: scenario.title,
-        tagline: scenario.tagline,
-        setting: scenario.setting,
-        difficulty: scenario.difficulty ?? null,
-        level: resolveDifficulty(scenario),
-        counts: JSON.stringify({
-          documents: scenario.documents.length,
-          clues: scenario.clues.length,
-          envelopes: scenario.envelopes?.length ?? 0,
-          suspects: scenario.suspects.length,
-        }),
-        data: JSON.stringify(scenario),
-        now: new Date().toISOString(),
-      })
-      return { summary: this.get(scenario.id)!.summary, created }
+    async save(scenario: Scenario): Promise<{ summary: CaseSummary; created: boolean }> {
+      const created = !(await this.exists(scenario.id))
+      await query(
+        `INSERT INTO cases (id, episode, title, tagline, setting, difficulty, level, counts, data, created_at, updated_at)
+         VALUES (:id, :episode, :title, :tagline, :setting, :difficulty, :level, :counts, :data, :now, :now)
+         ON CONFLICT(id) DO UPDATE SET
+           episode = excluded.episode, title = excluded.title, tagline = excluded.tagline,
+           setting = excluded.setting, difficulty = excluded.difficulty, level = excluded.level,
+           counts = excluded.counts, data = excluded.data, updated_at = excluded.updated_at`,
+        {
+          id: scenario.id,
+          episode: scenario.episode,
+          title: scenario.title,
+          tagline: scenario.tagline,
+          setting: scenario.setting,
+          difficulty: scenario.difficulty ?? null,
+          level: resolveDifficulty(scenario),
+          counts: JSON.stringify({
+            documents: scenario.documents.length,
+            clues: scenario.clues.length,
+            envelopes: scenario.envelopes?.length ?? 0,
+            suspects: scenario.suspects.length,
+          }),
+          data: JSON.stringify(scenario),
+          now: new Date().toISOString(),
+        },
+      )
+      return { summary: (await this.get(scenario.id))!.summary, created }
     },
 
-    remove(id: string): boolean {
-      return Number(deleteStmt.run(id).changes) > 0
+    async remove(id: string): Promise<boolean> {
+      return (await query('DELETE FROM cases WHERE id = ?', [id])).rowsAffected > 0
     },
 
     close() {
