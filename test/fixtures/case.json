@@ -1,0 +1,887 @@
+{
+  "id": "noc-nad-gardosem",
+  "episode": 5,
+  "difficulty": 6,
+  "title": "Noć nad Gardošem",
+  "tagline": "Zalagaonica, alarm koji je „radio” celu noć i sin koji je imao ključ, ali ne i šifru.",
+  "setting": "Zemun · noć 7. novembra",
+  "briefing": [
+    "U 07:40 ujutru 8. novembra prodavac Stevan Kos ušao je u zalagaonicu „Ilić & sin” u Glavnoj 9 i zatekao vlasnika, Dragana Ilića, mrtvog iza pulta, u pidžami i kućnim papučama.",
+    "Prema firmi koja čuva radnju, alarm je bio uključen celu noć i nije zabeležio ništa. Vrata su otključana ključem, a ipak neko je bio unutra. Pročitajte spise, prikačite na tablu ono što je važno i povežite činjenice koje se ne slažu. Ovaj put niste u potrazi za jednom osobom, nego za dve."
+  ],
+  "victim": {
+    "name": "Dragan Ilić",
+    "description": "61. Vlasnik zalagaonice „Ilić & sin” u Zemunu, živeo u stanu iznad radnje. Tačan u knjigama, nemilosrdan prema dužnicima."
+  },
+  "suspects": [
+    {
+      "id": "nikola",
+      "name": "Nikola Ilić",
+      "role": "Sin i suvlasnik radnje",
+      "description": "Trideset četiri godine, ima ključ radnje. Priča se da duguje kladionicama. Kaže da te noći nije izlazio iz stana u Novom Beogradu.",
+      "involvement": "killer"
+    },
+    {
+      "id": "jelena",
+      "name": "Jelena Marković",
+      "role": "Operaterka u firmi „Noćna straža”",
+      "description": "Te noći je bila dežurna u centrali koja daljinski nadzire alarm u Glavnoj 9. Potpisala je izveštaj da je noć prošla bez ijednog događaja.",
+      "involvement": "accomplice"
+    },
+    {
+      "id": "bora",
+      "name": "Bora Stanić",
+      "role": "Nezadovoljni klijent",
+      "description": "Založio je dedin zlatni sat, a kad je došao da ga otkupi, sata više nije bilo. Nedelju dana pre ubistva javno je pretio Draganu.",
+      "involvement": "red-herring"
+    },
+    {
+      "id": "milica",
+      "name": "Milica Ilić",
+      "role": "Žrtvina ćerka",
+      "description": "Živi u Pančevu i sa ocem se godinama svađala oko nasledstva. Prva je pomenula bratove dugove.",
+      "involvement": "innocent"
+    },
+    {
+      "id": "stevan",
+      "name": "Stevan Kos",
+      "role": "Prodavac u zalagaonici",
+      "description": "Dvanaest godina radi za Ilića. Ima ključ i jedini osim Dragana zna novu šifru alarma. Pronašao je telo.",
+      "involvement": "innocent"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-police",
+      "kind": "police-report",
+      "title": "Zapisnik o uviđaju — sumnjiva smrt",
+      "tabLabel": "Zapisnik o uviđaju",
+      "issuer": "Policijska stanica Zemun · Odeljenje za krvne delikte",
+      "reference": "KD-1107/Z",
+      "date": "8. novembar, 09:15",
+      "classification": "Poverljivo",
+      "blocks": [
+        {
+          "type": "fields",
+          "fields": [
+            {
+              "label": "Žrtva",
+              "value": "Dragan Ilić, 61"
+            },
+            {
+              "label": "Mesto",
+              "value": "Zalagaonica „Ilić & sin”, Glavna 9, Zemun — prizemlje; vlasnik stanuje na spratu iznad"
+            },
+            {
+              "label": "Prijavio",
+              "value": "Stevan Kos, prodavac, 07:40"
+            },
+            {
+              "label": "Inspektor",
+              "value": "Vera Lazić"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Nalaz na mestu događaja"
+        },
+        {
+          "type": "paragraph",
+          "text": "Žrtva je pronađena u prostoriji iza pulta, u pidžami i kućnim papučama. Iz stana je u radnju sišla unutrašnjim stepeništem. Uzrok smrti je udarac tupim predmetom u potiljak; mesingani teg sa vage za zlato pronađen je pored tela, obrisan."
+        },
+        {
+          "type": "paragraph",
+          "text": "Prema nalazu obducenta, [[c_tod|smrt je nastupila između 22:45 i 23:30]] u noći 7. novembra."
+        },
+        {
+          "type": "paragraph",
+          "text": "[[c_noforce|Ulična vrata i rešetke su netaknuti, a ulaz je ostvaren ključem]]. Ključ radnje imaju pokojni, njegov sin Nikola Ilić i prodavac Stevan Kos."
+        },
+        {
+          "type": "paragraph",
+          "text": "Radnju čuva alarm firme „Noćna straža d.o.o.” sa daljinskim nadzorom. [[c_code|Dragan je 10. oktobra promenio šifru alarma, a novu znaju samo on i Stevan Kos]]. Sinu je, prema Kosovim rečima, šifru „namerno uskratio”."
+        },
+        {
+          "type": "paragraph",
+          "text": "Trezor je otvoren ključem iz žrtvinog džepa. Nakit, zlato i gotovina su na broju. [[c_ledger|Iz trezora nedostaje samo knjiga zaloga]], u koju je pokojni beležio sve primljene i izdate predmete."
+        },
+        {
+          "type": "note",
+          "text": "Ko provali u zalagaonicu i ostavi zlato? I kako je prošao kroz alarm čiju šifru ne zna? — V.L."
+        },
+        {
+          "type": "stamp",
+          "text": "Ubistvo — u toku",
+          "tone": "red"
+        },
+        {
+          "type": "signature",
+          "name": "V. Lazić",
+          "role": "Inspektorka, PS Zemun"
+        }
+      ]
+    },
+    {
+      "id": "doc-transcript",
+      "kind": "transcript",
+      "title": "Saslušanja svedoka i osumnjičenih",
+      "tabLabel": "Saslušanja",
+      "issuer": "PS Zemun · Kancelarija 14",
+      "reference": "KD-1107/Z / SAS-01–05",
+      "date": "8. novembar",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Saslušanje 1 — Stevan Kos (prodavac) · 08:30"
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "speaker": "Lazić",
+              "text": "Opišite jutro."
+            },
+            {
+              "speaker": "S. Kos",
+              "text": "Došao sam kao i uvek. U 07:35 sam svojom šifrom isključio alarm. Bio je uključen, zeleno svetlo, sve normalno. Onda sam ušao iza pulta."
+            },
+            {
+              "speaker": "Lazić",
+              "text": "Gde ste bili sinoć?"
+            },
+            {
+              "speaker": "S. Kos",
+              "text": "Kod kuće, sa ženom. Gledali smo film i legli oko jedanaest."
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "text": "Saslušanje 2 — Nikola Ilić (sin) · 11:00"
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "speaker": "Lazić",
+              "text": "Gde ste bili između deset i ponoći?"
+            },
+            {
+              "speaker": "N. Ilić",
+              "text": "Kod kuće. [[c_nikola_alibi|Od devet uveče nisam izlazio iz stana u Novom Beogradu]]. Gledao sam utakmicu i zaspao na kauču."
+            },
+            {
+              "speaker": "Lazić",
+              "text": "Da li ste nekoga zvali te noći?"
+            },
+            {
+              "speaker": "N. Ilić",
+              "text": "Samo sestru, oko sedam. Posle nikoga."
+            },
+            {
+              "speaker": "Lazić",
+              "text": "Kakav ste odnos imali sa ocem?"
+            },
+            {
+              "speaker": "N. Ilić",
+              "text": "Svađali smo se oko radnje, kao svi očevi i sinovi. Šifru mi je promenio iz inata. Nije mi ni trebala."
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "text": "Saslušanje 3 — Jelena Marković (operaterka „Noćne straže”) · 13:20"
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "speaker": "Lazić",
+              "text": "Bili ste dežurni u centrali te noći?"
+            },
+            {
+              "speaker": "J. Marković",
+              "text": "Celu smenu, od sedam uveče do osam ujutru, sama. [[c_jelena_statement|Objekat u Glavnoj 9 bio je pod alarmom bez ijednog događaja]], to piše i u dnevniku."
+            },
+            {
+              "speaker": "Lazić",
+              "text": "Poznajete li Nikolu Ilića?"
+            },
+            {
+              "speaker": "J. Marković",
+              "text": "Samo iz viđenja. Klijent nam je bio njegov otac."
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "text": "Saslušanje 4 — Bora Stanić (klijent) · 14:10"
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "speaker": "Lazić",
+              "text": "Svedoci kažu da ste pretili pokojnom."
+            },
+            {
+              "speaker": "B. Stanić",
+              "text": "Prodao mi je dedin sat dok sam ja skupljao pare da ga otkupim. [[c_bora_threat|Rekao sam mu pred svima da će mi platiti za taj sat]]. Ali nisam ga ja dirao."
+            },
+            {
+              "speaker": "Lazić",
+              "text": "Gde ste bili te noći?"
+            },
+            {
+              "speaker": "B. Stanić",
+              "text": "Pitajte vaše kolege. Spavao sam kod vas."
+            }
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "heading",
+          "text": "Saslušanje 5 — Milica Ilić (ćerka) · 15:00"
+        },
+        {
+          "type": "dialogue",
+          "lines": [
+            {
+              "speaker": "Lazić",
+              "text": "Kada ste poslednji put čuli brata?"
+            },
+            {
+              "speaker": "M. Ilić",
+              "text": "Zvao me oko sedam, a pred ponoć mi je poslao poruku da spava. Brat je u dugovima, to svi znaju. Otac je bio strog prema njemu."
+            },
+            {
+              "speaker": "Lazić",
+              "text": "Ima li Nikola nekoga?"
+            },
+            {
+              "speaker": "M. Ilić",
+              "text": "Poslednjih meseci viđa se s nekom devojkom iz obezbeđenja. Nikad je nije doveo kući."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "doc-phone",
+      "kind": "phone-log",
+      "title": "Listing saobraćaja pretplatnika",
+      "tabLabel": "Listing poziva",
+      "issuer": "Mreža Dunav mobil · Služba za saradnju sa organima",
+      "reference": "Pretplatnik: ILIĆ NIKOLA · 063/411-2207",
+      "date": "Period: 7. novembar, 00:00–23:59",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Dostavljeno PS Zemun po nalogu suda. Vreme je mrežno."
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Vreme",
+            "Tip",
+            "Smer",
+            "Broj / kontakt",
+            "Trajanje / sadržaj"
+          ],
+          "rows": [
+            [
+              "19:12",
+              "POZIV",
+              "ODL",
+              "Milica (sestra)",
+              "3 min 40 s"
+            ],
+            [
+              "20:47",
+              "SMS",
+              "DOL",
+              "Kladionica „Zlatni tiket”",
+              "„Uplata odbijena. Dug: 412.000 din.”"
+            ],
+            [
+              "22:38",
+              "POZIV",
+              "ODL",
+              "064/555-0193",
+              "52 s"
+            ],
+            [
+              "23:29",
+              "POZIV",
+              "ODL",
+              "064/555-0193",
+              "38 s"
+            ],
+            [
+              "23:55",
+              "SMS",
+              "ODL",
+              "Milica (sestra)",
+              "„Sve ok, spavam. Vidimo se u nedelju.”"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Napomena analitičara: [[c_call_jelena|Nikola je broj 064/555-0193 zvao dva puta, u 22:38 i u 23:29]], oba puta kratko. Broj nije sačuvan u imeniku."
+        },
+        {
+          "type": "note",
+          "text": "„Posle nikoga.” A ovo? — V.L."
+        }
+      ]
+    },
+    {
+      "id": "doc-records",
+      "kind": "receipt",
+      "title": "Potvrde, nalozi i izvodi",
+      "tabLabel": "Potvrde i izvodi",
+      "issuer": "Dokazni materijal · prikupljeno",
+      "reference": "KD-1107/Z / DOK-04, DOK-06, DOK-07",
+      "date": "Prikupljeno 8.–9. novembra",
+      "blocks": [
+        {
+          "type": "section",
+          "title": "Parking servis Zemun · Nalog za plaćanje",
+          "variant": "slip",
+          "blocks": [
+            {
+              "type": "fields",
+              "fields": [
+                {
+                  "label": "Nalog br.",
+                  "value": "PK-2207/11"
+                },
+                {
+                  "label": "Vozilo",
+                  "value": "Crni golf, BG-417-NI"
+                },
+                {
+                  "label": "Vlasnik",
+                  "value": "Ilić Nikola, Novi Beograd"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "Nepropisno parkirano u Sinđelićevoj ulici, zona Gardoš. [[c_parking|Nalog izdat 7. 11. u 22:52 za vozilo BG-417-NI]]."
+            },
+            {
+              "type": "paragraph",
+              "text": "Kontrolor br. 118. Uplatiti u roku od 8 dana."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "PS Zemun · Evidencija zadržanih lica",
+          "variant": "slip",
+          "blocks": [
+            {
+              "type": "fields",
+              "fields": [
+                {
+                  "label": "Lice",
+                  "value": "Stanić Bora"
+                },
+                {
+                  "label": "Razlog",
+                  "value": "Remećenje reda u kafani „Stari kej”"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "[[c_bora_custody|Zadržan od 22:10 do 06:05, bez izlaska iz prostorija]]. Dežurni: vodnik Petrović."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "Noćna straža d.o.o. · Dnevnik objekta",
+          "variant": "slip",
+          "blocks": [
+            {
+              "type": "fields",
+              "fields": [
+                {
+                  "label": "Objekat",
+                  "value": "„Ilić & sin”, Glavna 9"
+                },
+                {
+                  "label": "Period",
+                  "value": "7. 11. 19:00 – 8. 11. 08:00"
+                }
+              ]
+            },
+            {
+              "type": "table",
+              "columns": [
+                "Vreme",
+                "Događaj"
+              ],
+              "rows": [
+                [
+                  "19:02",
+                  "Uključeno (kor. 01, D. Ilić)"
+                ],
+                [
+                  "07:35",
+                  "Isključeno (kor. 02, S. Kos)"
+                ]
+              ]
+            },
+            {
+              "type": "paragraph",
+              "text": "[[c_bastion_log|Između 19:02 i 07:35 nije zabeležen nijedan događaj]]."
+            },
+            {
+              "type": "paragraph",
+              "text": "Dežurni operater: [[c_operator_phone|J. Marković, službeni mobilni 064/555-0193]]."
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Sinđelićeva do Glavne 9: tri minuta peške. Nikolin stan u Novom Beogradu: petnaest minuta kolima. — V.L."
+        }
+      ]
+    },
+    {
+      "id": "doc-alarm",
+      "kind": "forensic",
+      "title": "Veštačenje alarmne centrale",
+      "tabLabel": "Veštačenje alarma",
+      "issuer": "Odsek za digitalnu forenziku",
+      "reference": "VEŠT-311/11",
+      "date": "9. novembar",
+      "envelopeId": "env-part2",
+      "blocks": [
+        {
+          "type": "fields",
+          "fields": [
+            {
+              "label": "Uređaj",
+              "value": "Alarmna centrala, Glavna 9 (izuzeta 9. 11.)"
+            },
+            {
+              "label": "Metod",
+              "value": "Čitanje interne memorije događaja"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Vreme",
+            "Događaj",
+            "Izvor"
+          ],
+          "rows": [
+            [
+              "19:02",
+              "Uključeno",
+              "Tastatura, korisnik 01 (D. Ilić)"
+            ],
+            [
+              "22:41",
+              "Isključeno",
+              "Daljinska komanda, nalog JMARKOVIC"
+            ],
+            [
+              "22:46",
+              "Ulazna vrata otvorena",
+              "Senzor 1"
+            ],
+            [
+              "22:58",
+              "Pokret, unutrašnje stepenište",
+              "Senzor 4"
+            ],
+            [
+              "23:21",
+              "Ulazna vrata otvorena",
+              "Senzor 1"
+            ],
+            [
+              "23:27",
+              "Uključeno",
+              "Daljinska komanda, nalog JMARKOVIC"
+            ],
+            [
+              "07:35",
+              "Isključeno",
+              "Tastatura, korisnik 02 (S. Kos)"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Zaključak: [[c_panel_disarm|centrala je daljinski isključena u 22:41 i ponovo uključena u 23:27]], oba puta sa naloga dežurnog operatera JMARKOVIC. Daljinske komande može izdati samo operater prijavljen na svoj nalog u centrali."
+        },
+        {
+          "type": "paragraph",
+          "text": "Ovi događaji izostavljeni su iz dnevnika objekta koji je firma „Noćna straža” dostavila policiji."
+        },
+        {
+          "type": "note",
+          "text": "Zato mu šifra nije ni trebala. — V.L."
+        },
+        {
+          "type": "stamp",
+          "text": "Dokaz 14",
+          "tone": "blue"
+        },
+        {
+          "type": "signature",
+          "name": "M. Đorđević",
+          "role": "Veštak za elektronske sisteme"
+        }
+      ]
+    },
+    {
+      "id": "doc-letter",
+      "kind": "letter",
+      "title": "Pismo advokatskoj kancelariji",
+      "tabLabel": "Pismo advokatici",
+      "issuer": "Dragan Ilić · Glavna 9, Zemun",
+      "reference": "Kopija iz spisa adv. M. Pešić",
+      "date": "5. novembar",
+      "envelopeId": "env-part2",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Poštovana gospođo Pešić,"
+        },
+        {
+          "type": "paragraph",
+          "text": "Moj sin Nikola je tokom leta iz trezora odneo i prodao jedanaest založenih predmeta, među njima i zlatni sat gospodina Stanića. Sve sam uredno zapisao u knjigu zaloga, sa datumima i iznosima."
+        },
+        {
+          "type": "paragraph",
+          "text": "Promenio sam šifru alarma i Nikoli je više ne dajem. Ključ mu nisam uzeo; neka ne kaže da sam ga izbacio iz kuće."
+        },
+        {
+          "type": "paragraph",
+          "text": "[[c_motive|U ponedeljak, 9. novembra, predajem knjigu policiji i menjam testament]], a Nikola gubi svoj udeo u radnji. Sinu sam to rekao u lice 6. novembra. Molim Vas da pripremite papire."
+        },
+        {
+          "type": "paragraph",
+          "text": "S poštovanjem,"
+        },
+        {
+          "type": "signature",
+          "name": "Dragan Ilić"
+        },
+        {
+          "type": "note",
+          "text": "Kopiju dostavila adv. Pešić 9. 11. Sin je znao da mu ostaju tri dana. — V.L."
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_tod",
+      "label": "Vreme smrti: 22:45–23:30",
+      "detail": "Nalaz obducenta za noć 7. novembra.",
+      "category": "time",
+      "sourceDocumentId": "doc-police"
+    },
+    {
+      "id": "c_noforce",
+      "label": "Ulaz ključem, bez tragova provale",
+      "detail": "Ključ imaju samo Dragan, Nikola i Stevan.",
+      "category": "evidence",
+      "sourceDocumentId": "doc-police",
+      "suspectIds": [
+        "nikola",
+        "stevan"
+      ]
+    },
+    {
+      "id": "c_code",
+      "label": "Novu šifru alarma znaju Dragan i Stevan",
+      "detail": "Šifra promenjena 10. oktobra; sin je više nema.",
+      "category": "evidence",
+      "sourceDocumentId": "doc-police",
+      "suspectIds": [
+        "stevan",
+        "nikola"
+      ]
+    },
+    {
+      "id": "c_ledger",
+      "label": "Iz trezora nestala samo knjiga zaloga",
+      "detail": "Zlato i gotovina netaknuti. Neko je hteo knjigu, ne plen.",
+      "category": "evidence",
+      "sourceDocumentId": "doc-police"
+    },
+    {
+      "id": "c_nikola_alibi",
+      "label": "Nikola: „Nisam izlazio iz stana”",
+      "detail": "Tvrdi da je od 21:00 bio u Novom Beogradu i nikoga nije zvao.",
+      "category": "alibi",
+      "sourceDocumentId": "doc-transcript",
+      "suspectIds": [
+        "nikola"
+      ]
+    },
+    {
+      "id": "c_jelena_statement",
+      "label": "Jelena: „Alarm bez događaja celu noć”",
+      "detail": "Dežurna operaterka tvrdi da je objekat sve vreme bio pod alarmom.",
+      "category": "statement",
+      "sourceDocumentId": "doc-transcript",
+      "suspectIds": [
+        "jelena"
+      ]
+    },
+    {
+      "id": "c_bora_threat",
+      "label": "Bora: „Platiće mi za taj sat”",
+      "detail": "Javna pretnja zbog prodatog dedinog sata.",
+      "isRedHerring": true,
+      "category": "statement",
+      "sourceDocumentId": "doc-transcript",
+      "suspectIds": [
+        "bora"
+      ]
+    },
+    {
+      "id": "c_call_jelena",
+      "label": "Nikola zove 064/555-0193 u 22:38 i 23:29",
+      "detail": "Dva kratka poziva na broj koji nije u imeniku.",
+      "category": "statement",
+      "sourceDocumentId": "doc-phone",
+      "suspectIds": [
+        "nikola"
+      ]
+    },
+    {
+      "id": "c_parking",
+      "label": "Kazna za parking: BG-417-NI u 22:52",
+      "detail": "Nikolin golf u Sinđelićevoj, tri minuta peške od radnje.",
+      "category": "location",
+      "sourceDocumentId": "doc-records",
+      "suspectIds": [
+        "nikola"
+      ]
+    },
+    {
+      "id": "c_bora_custody",
+      "label": "Bora u pritvoru od 22:10 do 06:05",
+      "detail": "Evidencija zadržanih lica PS Zemun.",
+      "category": "alibi",
+      "sourceDocumentId": "doc-records",
+      "suspectIds": [
+        "bora"
+      ]
+    },
+    {
+      "id": "c_bastion_log",
+      "label": "Dnevnik alarma: nijedan događaj",
+      "detail": "Zvanični izvod „Noćne straže” za Glavnu 9, 19:02–07:35.",
+      "category": "evidence",
+      "sourceDocumentId": "doc-records",
+      "suspectIds": [
+        "jelena"
+      ]
+    },
+    {
+      "id": "c_operator_phone",
+      "label": "Dežurna J. Marković: 064/555-0193",
+      "detail": "Službeni mobilni operaterke koja je potpisala dnevnik.",
+      "category": "person",
+      "sourceDocumentId": "doc-records",
+      "suspectIds": [
+        "jelena"
+      ]
+    },
+    {
+      "id": "c_panel_disarm",
+      "label": "Centrala: isključena 22:41, uključena 23:27",
+      "detail": "Daljinske komande sa naloga JMARKOVIC, izostavljene iz dnevnika.",
+      "category": "evidence",
+      "sourceDocumentId": "doc-alarm",
+      "suspectIds": [
+        "jelena"
+      ]
+    },
+    {
+      "id": "c_motive",
+      "label": "Otac 9. 11. prijavljuje sina i menja testament",
+      "detail": "Knjiga zaloga ide policiji, Nikola gubi udeo u radnji.",
+      "category": "motive",
+      "sourceDocumentId": "doc-letter",
+      "suspectIds": [
+        "nikola"
+      ]
+    }
+  ],
+  "envelopes": [
+    {
+      "id": "env-part2",
+      "title": "Zapečaćena koverta",
+      "label": "Deo 2",
+      "hint": "Zapečatila inspektorka Lazić: „Otvoriti tek kad sinovljeva priča pukne.” Povežite na tabli dva traga koji pokazuju da on laže.",
+      "revealText": "Pečat puca. Unutra su nalaz veštaka o alarmnoj centrali i kopija pisma koje je pokojni poslao svojoj advokatici."
+    }
+  ],
+  "rules": [
+    {
+      "id": "r-nikola-lie",
+      "title": "Nikolin alibi je laž",
+      "message": "Kaže da od devet nije izlazio iz stana u Novom Beogradu, a njegov golf je u 22:52 kažnjen u Sinđelićevoj, tri minuta peške od radnje i usred vremena smrti.",
+      "when": {
+        "anyOf": [
+          [
+            "c_nikola_alibi",
+            "c_parking"
+          ]
+        ]
+      },
+      "effects": {
+        "unlockEnvelopeIds": [
+          "env-part2"
+        ]
+      }
+    },
+    {
+      "id": "r-conspiracy",
+      "title": "Zavera potvrđena",
+      "message": "Nikola zove službeni broj Jelene Marković u 22:38, tri minuta kasnije ona daljinski gasi alarm. U 23:27 ga ponovo pali, a u 23:29 Nikola je opet zove. Nisu se samo „znali iz viđenja”.",
+      "when": {
+        "allOf": [
+          [
+            "c_call_jelena",
+            "c_operator_phone"
+          ],
+          [
+            "c_call_jelena",
+            "c_panel_disarm"
+          ]
+        ]
+      },
+      "effects": {
+        "revealTag": {
+          "clueId": "c_call_jelena",
+          "badge": "ZAVERA"
+        }
+      }
+    },
+    {
+      "id": "r-log-forged",
+      "title": "Dnevnik alarma je lažiran",
+      "message": "Centrala sama pamti da je bila ugašena 46 minuta, sa naloga dežurne operaterke. Izvod koji je potpisala tvrdi da se ništa nije dogodilo.",
+      "when": {
+        "anyOf": [
+          [
+            "c_bastion_log",
+            "c_panel_disarm"
+          ],
+          [
+            "c_jelena_statement",
+            "c_panel_disarm"
+          ]
+        ]
+      },
+      "effects": {}
+    },
+    {
+      "id": "r-bora-cleared",
+      "title": "Bora Stanić ima neprobojan alibi",
+      "message": "Pretio je, ali je od 22:10 do 06:05 bio zadržan u policijskoj stanici, za sve vreme u kojem je Dragan ubijen.",
+      "when": {
+        "anyOf": [
+          [
+            "c_bora_threat",
+            "c_bora_custody"
+          ],
+          [
+            "c_bora_custody",
+            "c_tod"
+          ]
+        ]
+      },
+      "effects": {}
+    }
+  ],
+  "deduction": {
+    "intro": "Popunite završni izveštaj. Svako polje mora da bude osumnjičeni ili trag koji ste prikačili na tablu. Ista osoba ne može imati dve uloge.",
+    "template": "Ubica Dragana Ilića u noći 7. novembra: {{killer}}. Saučesnik koji je ubici otvorio put: {{accomplice}}. Motiv: {{motive}}. Alibi je srušio dokaz: {{evidence}}. Van svake sumnje: {{cleared}}.",
+    "questions": [
+      {
+        "id": "killer",
+        "label": "Glavni izvršilac",
+        "source": "suspect",
+        "correctAnswerIds": [
+          "nikola"
+        ],
+        "placeholder": "ubica"
+      },
+      {
+        "id": "accomplice",
+        "label": "Saučesnik",
+        "source": "suspect",
+        "correctAnswerIds": [
+          "jelena"
+        ],
+        "placeholder": "saučesnik"
+      },
+      {
+        "id": "motive",
+        "label": "Motiv",
+        "source": "clue",
+        "correctAnswerIds": [
+          "c_motive"
+        ],
+        "placeholder": "motiv"
+      },
+      {
+        "id": "evidence",
+        "label": "Ključni dokaz",
+        "source": "clue",
+        "correctAnswerIds": [
+          "c_parking"
+        ],
+        "placeholder": "ključni dokaz"
+      },
+      {
+        "id": "cleared",
+        "label": "Oslobođen sumnje",
+        "source": "suspect",
+        "correctAnswerIds": [
+          "bora"
+        ],
+        "placeholder": "oslobođeni"
+      }
+    ]
+  },
+  "solution": {
+    "headline": "Nikola Ilić je ubio oca, a Jelena Marković mu je ugasila alarm.",
+    "summary": [
+      "Dragan je otkrio da mu sin krade založene predmete i prodaje ih da pokrije dugove u kladionici. Promenio je šifru alarma, sve zapisao u knjigu zaloga i 6. novembra rekao Nikoli da će 9. novembra knjigu predati policiji i promeniti testament. Nikoli su ostala tri dana da knjiga nestane.",
+      "Ključ je imao, ali šifru više nije. Zato mu je trebala Jelena Marković, operaterka „Noćne straže” sa kojom se tajno viđao. U 22:38 ju je pozvao, a u 22:41 ona je sa svog naloga daljinski isključila centralu u Glavnoj 9. Nikola je parkirao u Sinđelićevoj, gde ga je u 22:52 zakačio kontrolor, i u 22:46 ušao u radnju.",
+      "Dragan je čuo vrata, sišao unutrašnjim stepeništem u 22:58 i zatekao sina kod trezora. Nikola ga je udario mesinganim tegom, uzeo knjigu zaloga i izašao u 23:21. Jelena je u 23:27 ponovo uključila alarm, Nikola ju je u 23:29 pozvao da potvrdi, a ujutru je predala dnevnik bez ijednog događaja.",
+      "Bora Stanić je imao razlog da mrzi Dragana, ali je celu noć proveo u policijskoj stanici. Stevan Kos je znao šifru, ali centrala pokazuje da niko nije kucao šifru: alarm je ugašen daljinski, nalogom koji pripada samo Jeleni."
+    ]
+  }
+}

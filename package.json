@@ -1,0 +1,32 @@
+{
+  "name": "noir-casefiles-backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "API for Noir Casefiles: stores cases so every device sees the same library",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc && esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server.js",
+    "start": "node dist/server.js",
+    "typecheck": "tsc",
+    "test": "node --import tsx --test test/*.test.ts",
+    "seed": "tsx scripts/seed.ts",
+    "sync:shared": "tsx scripts/sync-shared.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
