@@ -32,7 +32,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: env.DATABASE_URL || env.TURSO_DATABASE_URL || 'file:./data/noir.db',
     databaseAuthToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || '',
     adminToken: env.ADMIN_TOKEN ?? '',
-    corsOrigins: list(env.CORS_ORIGINS, ['http://localhost:5173']),
+    // Default: any site. Safe here: reads are public, and writes need the admin key in the
+    // Authorization header (never a cookie), which a foreign site can't supply.
+    corsOrigins: list(env.CORS_ORIGINS, ['*']),
     reservedIds: list(env.RESERVED_IDS, ['harbor-lights']),
     bodyLimit: env.BODY_LIMIT || '5mb',
   }

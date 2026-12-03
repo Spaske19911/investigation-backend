@@ -72,7 +72,7 @@ frontend isn't at `../investigation`.
    Or create one at turso.tech and set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` yourself.
 2. **Environment variables** (Project, then Settings, then Environment Variables):
    - `ADMIN_TOKEN`: `openssl rand -hex 32`
-   - `CORS_ORIGINS`: the game's URL, for example `https://your-game.vercel.app`
+   - `CORS_ORIGINS` (optional): by default any site may read; set the game's URL to allow only it
 3. **Deploy.** Vercel detects Express from `src/server.ts`, which exports the app,
    so no `vercel.json` or build settings are needed.
 4. **Load the cases** into the hosted database from your machine:
