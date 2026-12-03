@@ -2,13 +2,14 @@
  * Entry point. On Vercel the default export is the request handler; anywhere
  * else (npm run dev / npm start) the app also listens on PORT.
  */
+import express from 'express'
 import { createApp } from './createApp'
 import { loadConfig } from './config'
 import { openCaseStore } from './db'
 
 const config = loadConfig()
 const store = openCaseStore(config.databaseUrl, config.databaseAuthToken)
-const app = createApp(store, config)
+const app = createApp(store, config, express())
 
 export default app
 

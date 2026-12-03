@@ -1,11 +1,11 @@
 import cors from 'cors'
-import express, { type ErrorRequestHandler } from 'express'
+import express, { type ErrorRequestHandler, type Express } from 'express'
 import type { Config } from './config'
 import type { CaseStore } from './db'
 import { casesRouter } from './routes/cases'
 
-export function createApp(store: CaseStore, config: Config) {
-  const app = express()
+/** Sets up routes on `app` (server.ts passes its own, so Vercel sees the express import there). */
+export function createApp(store: CaseStore, config: Config, app: Express = express()) {
   app.disable('x-powered-by')
 
   app.use(
