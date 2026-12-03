@@ -1,9 +1,9 @@
 import { Router, type Response } from 'express'
-import { requireAdmin } from '../auth'
-import type { Config } from '../config'
-import type { CaseStore } from '../db'
-import { parseScenario } from '../shared/schema/parseScenario'
-import type { Scenario } from '../shared/types/scenario'
+import { requireAdmin } from '../auth.js'
+import type { Config } from '../config.js'
+import type { CaseStore } from '../db.js'
+import { parseScenario } from '../shared/schema/parseScenario.js'
+import type { Scenario } from '../shared/types/scenario.js'
 
 /**
  * Validates a request body as a case. Accepts the case itself or

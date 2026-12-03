@@ -8,9 +8,9 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { loadConfig } from '../src/config'
-import { openCaseStore } from '../src/db'
-import { parseScenario } from '../src/shared/schema/parseScenario'
+import { loadConfig } from '../src/config.js'
+import { openCaseStore } from '../src/db.js'
+import { parseScenario } from '../src/shared/schema/parseScenario.js'
 
 const config = loadConfig()
 const targets = process.argv.slice(2)

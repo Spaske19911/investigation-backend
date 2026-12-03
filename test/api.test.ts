@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { after, before, describe, test } from 'node:test'
-import { createApp } from '../src/createApp'
-import { loadConfig } from '../src/config'
-import { openCaseStore } from '../src/db'
+import { createApp } from '../src/createApp.js'
+import { loadConfig } from '../src/config.js'
+import { openCaseStore } from '../src/db.js'
 
 const TOKEN = 'test-token'
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/case.json', import.meta.url), 'utf8'))

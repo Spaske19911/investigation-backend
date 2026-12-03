@@ -29,7 +29,8 @@ const HEADER = '// Copied from the frontend (src/{file}) by `npm run sync:shared
 for (const file of FILES) {
   const from = resolve(frontend, 'src', file)
   const to = resolve(root, 'src/shared', file)
-  const source = readFileSync(from, 'utf8')
+  // Node ES modules need explicit extensions: './scenario' → './scenario.js'
+  const source = readFileSync(from, 'utf8').replace(/((?:from|import)\s+['"])(\.{1,2}\/[^'"]+?)(?<!\.js)(['"])/g, '$1$2.js$3')
   mkdirSync(dirname(to), { recursive: true })
   writeFileSync(to, HEADER.replace('{file}', file) + source)
   console.log(`✓ ${file}`)

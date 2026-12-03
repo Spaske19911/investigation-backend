@@ -1,5 +1,5 @@
 // Copied from the frontend (src/engine/difficulty.ts) by `npm run sync:shared`. Do not edit here.
-import type { Scenario } from '../types/scenario'
+import type { Scenario } from '../types/scenario.js'
 
 /**
  * Standard 1–10 difficulty scale.

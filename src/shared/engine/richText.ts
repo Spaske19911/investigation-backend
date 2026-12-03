@@ -1,5 +1,5 @@
 // Copied from the frontend (src/engine/richText.ts) by `npm run sync:shared`. Do not edit here.
-import type { ClueId, DocumentBlock, RichText } from '../types/scenario'
+import type { ClueId, DocumentBlock, RichText } from '../types/scenario.js'
 
 export type TextSegment = { kind: 'text'; text: string } | { kind: 'clue'; clueId: ClueId; text: string }
 

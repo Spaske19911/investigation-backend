@@ -1,8 +1,8 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { createClient, type Row } from '@libsql/client'
-import { resolveDifficulty } from './shared/engine/difficulty'
-import type { Scenario } from './shared/types/scenario'
+import { resolveDifficulty } from './shared/engine/difficulty.js'
+import type { Scenario } from './shared/types/scenario.js'
 
 /** What the case library lists, without the full case. */
 export interface CaseSummary {
@@ -51,7 +51,14 @@ export type CaseStore = ReturnType<typeof openCaseStore>
  *   :memory:                   tests
  */
 export function openCaseStore(url: string, authToken?: string) {
-  if (url.startsWith('file:')) mkdirSync(dirname(url.slice('file:'.length)), { recursive: true })
+  // Vercel has no lasting disk: without a hosted database every query fails with this reason
+  // (shown by /health) instead of the function crashing at startup.
+  const configError =
+    url.startsWith('file:') && process.env.VERCEL
+      ? 'No database configured. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN (or DATABASE_URL) in the Vercel project.'
+      : null
+  if (configError) url = ':memory:'
+  else if (url.startsWith('file:')) mkdirSync(dirname(url.slice('file:'.length)), { recursive: true })
   const db = createClient({ url, authToken: authToken || undefined })
 
   // Created on first use, so a cold serverless start costs one round trip.
@@ -79,6 +86,7 @@ export function openCaseStore(url: string, authToken?: string) {
       }))
 
   const query = async (sql: string, args: Record<string, string | number | null> | (string | number)[] = []) => {
+    if (configError) throw new Error(configError)
     await init()
     return db.execute({ sql, args })
   }

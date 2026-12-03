@@ -3,9 +3,9 @@
  * else (npm run dev / npm start) the app also listens on PORT.
  */
 import express from 'express'
-import { createApp } from './createApp'
-import { loadConfig } from './config'
-import { openCaseStore } from './db'
+import { createApp } from './createApp.js'
+import { loadConfig } from './config.js'
+import { openCaseStore } from './db.js'
 
 const config = loadConfig()
 const store = openCaseStore(config.databaseUrl, config.databaseAuthToken)

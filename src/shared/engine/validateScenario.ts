@@ -1,8 +1,8 @@
 // Copied from the frontend (src/engine/validateScenario.ts) by `npm run sync:shared`. Do not edit here.
-import type { ClueId, EnvelopeId, Scenario } from '../types/scenario'
-import { getDifficultyMeta, inferDifficulty } from './difficulty'
-import { codeAppearsIn, normalizeCode } from './passcode'
-import { clueRefsInBlocks, plainText, textsInBlocks } from './richText'
+import type { ClueId, EnvelopeId, Scenario } from '../types/scenario.js'
+import { getDifficultyMeta, inferDifficulty } from './difficulty.js'
+import { codeAppearsIn, normalizeCode } from './passcode.js'
+import { clueRefsInBlocks, plainText, textsInBlocks } from './richText.js'
 
 export interface ScenarioReport {
   /** The case is broken or unsolvable; it must not be played. */

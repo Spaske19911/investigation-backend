@@ -1,8 +1,8 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type Express } from 'express'
-import type { Config } from './config'
-import type { CaseStore } from './db'
-import { casesRouter } from './routes/cases'
+import type { Config } from './config.js'
+import type { CaseStore } from './db.js'
+import { casesRouter } from './routes/cases.js'
 
 /** Sets up routes on `app` (server.ts passes its own, so Vercel sees the express import there). */
 export function createApp(store: CaseStore, config: Config, app: Express = express()) {
@@ -19,7 +19,11 @@ export function createApp(store: CaseStore, config: Config, app: Express = expre
   app.use(express.json({ limit: config.bodyLimit }))
 
   app.get('/health', async (_req, res) => {
-    res.json({ ok: true, cases: await store.count(), writes: Boolean(config.adminToken) })
+    try {
+      res.json({ ok: true, cases: await store.count(), writes: Boolean(config.adminToken) })
+    } catch (e) {
+      res.status(503).json({ ok: false, error: `Database unavailable: ${(e as Error).message}`, writes: Boolean(config.adminToken) })
+    }
   })
   app.get('/', (_req, res) => {
     res.json({ name: 'Noir Casefiles API', health: '/health', cases: '/api/cases' })

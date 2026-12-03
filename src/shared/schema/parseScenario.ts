@@ -1,7 +1,7 @@
 // Copied from the frontend (src/schema/parseScenario.ts) by `npm run sync:shared`. Do not edit here.
-import { validateScenario } from '../engine/validateScenario'
-import type { Scenario } from '../types/scenario'
-import { ScenarioSchemaTyped } from './scenarioSchema'
+import { validateScenario } from '../engine/validateScenario.js'
+import type { Scenario } from '../types/scenario.js'
+import { ScenarioSchemaTyped } from './scenarioSchema.js'
 
 export type ParseResult =
   | { ok: true; scenario: Scenario; warnings: string[]; acts: { envelopeId: string; openedBy: string }[] }

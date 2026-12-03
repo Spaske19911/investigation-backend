@@ -1,6 +1,6 @@
 // Copied from the frontend (src/schema/scenarioSchema.ts) by `npm run sync:shared`. Do not edit here.
 import { z } from 'zod'
-import type { DocumentBlock, Scenario } from '../types/scenario'
+import type { DocumentBlock, Scenario } from '../types/scenario.js'
 
 /**
  * Runtime schema for a case file. It mirrors `src/types/scenario.ts` and is
