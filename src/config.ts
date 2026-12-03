@@ -34,7 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminToken: env.ADMIN_TOKEN ?? '',
     // Default: any site. Safe here: reads are public, and writes need the admin key in the
     // Authorization header (never a cookie), which a foreign site can't supply.
-    corsOrigins: list(env.CORS_ORIGINS, ['*']),
+    corsOrigins: list(env.CORS_ORIGINS, ['*']).map((o) => o.replace(/\/+$/, '')), // browsers send no trailing slash
     reservedIds: list(env.RESERVED_IDS, ['harbor-lights']),
     bodyLimit: env.BODY_LIMIT || '5mb',
   }
