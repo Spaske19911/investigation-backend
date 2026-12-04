@@ -154,19 +154,64 @@ export function validateScenario(s: Scenario): ScenarioReport {
   const openedBy = new Map<EnvelopeId, string>()
   const firedRules = new Set<string>()
 
-  // A passcode that appears in no other document can't be "found"; assume the
-  // author means it to be derived and treat it as available from the start.
+  /* ---- passcode puzzles ----
+   * A passcode envelope opens only when the player types the code. The code
+   * must be WORKED OUT from facts in 2+ documents (passcode.sources), never
+   * printed ready-made. Older cases without sources still load, with warnings.
+   */
+  const docById = new Map(s.documents.map((d) => [d.id, d]))
+  const codeLocked = new Set(s.envelopes.filter((e) => e.passcode).map((e) => e.id))
+  for (const rule of s.rules) {
+    for (const env of rule.effects.unlockEnvelopeIds ?? []) {
+      if (codeLocked.has(env))
+        errors.push(`Rule "${rule.id}" opens "${env}", which has a passcode. A passcode envelope opens only by its code; remove it from the rule.`)
+    }
+  }
+  /** Source documents per passcode envelope (validated); undefined = legacy case without sources. */
+  const passcodeSources = new Map<EnvelopeId, string[]>()
   for (const env of s.envelopes) {
-    if (!env.passcode) continue
-    if (normalizeCode(env.passcode.code).length < 3) warnings.push(`Envelope "${env.id}" has a very short passcode; it can be guessed.`)
-    const visible = s.documents.some((d) => d.envelopeId !== env.id && codeAppearsIn(docPlainText(d), env.passcode!.code))
-    const onlyInside = !visible && s.documents.some((d) => d.envelopeId === env.id && codeAppearsIn(docPlainText(d), env.passcode!.code))
-    if (onlyInside) {
-      errors.push(`Envelope "${env.id}": its passcode "${env.passcode.code}" is printed only inside the envelope itself (circular).`)
-    } else if (!visible) {
-      warnings.push(`Passcode of "${env.id}" ("${env.passcode.code}") doesn't appear in any other document. Make sure players can derive it.`)
-      unlocked.add(env.id)
-      openedBy.set(env.id, 'passcode (derived)')
+    const pc = env.passcode
+    if (!pc) continue
+    if (normalizeCode(pc.code).length < 3) warnings.push(`Envelope "${env.id}" has a very short passcode; it can be guessed.`)
+    const printedIn = s.documents.filter((d) => d.envelopeId !== env.id && codeAppearsIn(docPlainText(d), pc.code)).map((d) => d.id)
+    const inClues = s.clues.filter((c) => codeAppearsIn(`${c.label}\n${c.detail}`, pc.code)).map((c) => c.id)
+
+    if (pc.sources) {
+      const sources = [...new Set(pc.sources)]
+      for (const id of sources) {
+        const doc = docById.get(id)
+        if (!doc) errors.push(`Envelope "${env.id}": passcode source "${id}" is not a document.`)
+        else if (doc.envelopeId === env.id) errors.push(`Envelope "${env.id}": passcode source "${id}" is sealed inside the envelope itself (circular).`)
+      }
+      if (sources.length < 2)
+        errors.push(`Envelope "${env.id}": the passcode must be worked out from at least 2 documents; list them in passcode.sources.`)
+      if (printedIn.length)
+        errors.push(`Envelope "${env.id}": the code "${pc.code}" is printed ready-made in ${printedIn.join(', ')}. Players must work it out; give only the facts that lead to it.`)
+      if (inClues.length)
+        errors.push(`Envelope "${env.id}": the code "${pc.code}" appears in clue ${inClues.join(', ')}. No clue may state the code.`)
+      passcodeSources.set(env.id, sources.filter((id) => docById.has(id)))
+    } else {
+      warnings.push(`Envelope "${env.id}": add passcode.sources (the 2+ documents the code is worked out from) so the case can be checked.`)
+      if (printedIn.length)
+        warnings.push(`Envelope "${env.id}": the code "${pc.code}" is printed ready-made in ${printedIn.join(', ')}; players can copy it instead of working it out.`)
+      const onlyInside = !printedIn.length && s.documents.some((d) => d.envelopeId === env.id && codeAppearsIn(docPlainText(d), pc.code))
+      if (onlyInside) {
+        errors.push(`Envelope "${env.id}": its passcode "${pc.code}" is printed only inside the envelope itself (circular).`)
+      } else if (!printedIn.length) {
+        // Derived, but we can't tell from what: assume it is available from the start.
+        unlocked.add(env.id)
+        openedBy.set(env.id, 'passcode (derived)')
+      }
+    }
+    if (!pc.solution) warnings.push(`Envelope "${env.id}": add passcode.solution (how the code is derived) for the post-game breakdown.`)
+  }
+
+  /* ---- envelope hints must not tell the player what to combine ---- */
+  const COMBINE = /\b(connect|combine|link|tie|pair|match|pove[zž]|spoj|kombinuj|uve[zž])/i
+  for (const env of s.envelopes) {
+    for (const [field, text] of [['hint', env.hint], ['sealedText', env.sealedText]] as const) {
+      if (text && COMBINE.test(text))
+        warnings.push(`Envelope "${env.id}": its ${field} tells the player what to combine. Keep it atmospheric; the player must find the connection.`)
     }
   }
 
@@ -193,7 +238,11 @@ export function validateScenario(s: Scenario): ScenarioReport {
     }
     const readable = docs.map(docPlainText).join('\n')
     for (const env of s.envelopes) {
-      if (env.passcode && !unlocked.has(env.id) && codeAppearsIn(readable, env.passcode.code)) open(env.id, 'passcode')
+      if (!env.passcode || unlocked.has(env.id)) continue
+      const sources = passcodeSources.get(env.id)
+      if (sources) {
+        if (sources.length && sources.every((id) => docs.some((d) => d.id === id))) open(env.id, 'passcode (worked out)')
+      } else if (codeAppearsIn(readable, env.passcode.code)) open(env.id, 'passcode')
     }
     if (!progressed) break
   }
@@ -201,7 +250,7 @@ export function validateScenario(s: Scenario): ScenarioReport {
   for (const env of s.envelopes) {
     if (!s.documents.some((d) => d.envelopeId === env.id)) warnings.push(`Envelope "${env.id}" contains no documents.`)
     if (unlocked.has(env.id)) continue
-    const unlockers = s.rules.filter((r) => r.effects.unlockEnvelopeIds?.includes(env.id))
+    const unlockers = env.passcode ? [] : s.rules.filter((r) => r.effects.unlockEnvelopeIds?.includes(env.id))
     if (unlockers.length === 0 && !env.passcode) {
       errors.push(`Envelope "${env.id}" has no rule that unlocks it and no passcode.`)
       continue
@@ -221,7 +270,14 @@ export function validateScenario(s: Scenario): ScenarioReport {
         )
       }
     }
-    if (env.passcode) reasons.push(`its passcode only appears in documents that are locked behind it`)
+    if (env.passcode) {
+      const sources = passcodeSources.get(env.id)
+      reasons.push(
+        sources
+          ? `the passcode needs ${sources.filter((id) => !s.documents.some((d) => d.id === id && (!d.envelopeId || unlocked.has(d.envelopeId)))).join(', ') || 'its sources'}, which never open`
+          : `its passcode only appears in documents that are locked behind it`,
+      )
+    }
     if (errors.some((e) => e.startsWith(`Envelope "${env.id}": its passcode`))) continue
     errors.push(`Envelope "${env.id}" can never be opened: ${reasons.join('; ') || 'its rules can never all be satisfied'}.`)
   }
@@ -249,6 +305,19 @@ export function validateScenario(s: Scenario): ScenarioReport {
   }
   /* ---- design warnings ---- */
   if (s.clues.length < 6) warnings.push(`Only ${s.clues.length} clues; 8–12 makes a better board.`)
+
+  /* ---- noise: highlights must not give the solution away ----
+   * "Background" clues drive no rule and answer no question. Without enough of
+   * them, everything highlighted matters and the player stops reading. */
+  const meaningful = new Set<ClueId>([
+    ...s.rules.flatMap((r) => [...(r.when.allOf ?? []), ...(r.when.anyOf ?? [])].flat()),
+    ...s.deduction.questions.filter((q) => q.source === 'clue').flatMap((q) => q.correctAnswerIds),
+  ])
+  const background = s.clues.filter((c) => !meaningful.has(c.id)).length
+  if (s.clues.length >= 6 && background / s.clues.length < 0.4)
+    warnings.push(
+      `Only ${background} of ${s.clues.length} clues (${Math.round((100 * background) / s.clues.length)}%) are background details used by no rule or answer; aim for 40%+ so highlights don't give the solution away.`,
+    )
   if (s.envelopes.length > 0) {
     const envelopeClues = new Set(
       s.documents.filter((d) => d.envelopeId).flatMap((d) => clueRefsInBlocks(d.blocks)),

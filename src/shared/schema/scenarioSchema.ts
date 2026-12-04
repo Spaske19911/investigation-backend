@@ -120,6 +120,61 @@ export const DeductionQuestionSchema = z.object({
   placeholder: z.string().optional(),
 })
 
+const PasscodeSchema = z
+  .object({
+    prompt: z.string().min(1).describe('Question on the lock, e.g. "Enter the 4-digit PIN of the tablet"'),
+    code: z.string().min(1).max(40).describe('The answer. Never printed ready-made in any document or clue.'),
+    hint: z.string().optional().describe('Offered after two wrong tries: which kind of facts to look at, never the code'),
+    sources: z
+      .array(z.string())
+      .optional()
+      .describe('Ids of the 2+ documents whose facts together give the code (e.g. a date in one, a seat number in another)'),
+    solution: z.string().optional().describe('How the code is derived, step by step. Shown only after the case is closed.'),
+  })
+  .describe('Lock opened ONLY by typing the code (rules cannot open it). Case, spaces, dashes and diacritics are ignored.')
+
+/**
+ * Accepts the flat form too: "passcode": "8103", "passcodePrompt": "…",
+ * "passcodeHint", "passcodeSources", "passcodeSolution". Normalised to the object.
+ */
+function normalizeEnvelope(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value
+  const { passcode, passcodePrompt, passcodeHint, passcodeSources, passcodeSolution, ...rest } = value as Record<string, unknown>
+  if (typeof passcode === 'string' || typeof passcode === 'number') {
+    return {
+      ...rest,
+      passcode: {
+        code: String(passcode),
+        prompt: passcodePrompt ?? 'Enter the code',
+        ...(passcodeHint !== undefined && { hint: passcodeHint }),
+        ...(passcodeSources !== undefined && { sources: passcodeSources }),
+        ...(passcodeSolution !== undefined && { solution: passcodeSolution }),
+      },
+    }
+  }
+  return passcode === undefined ? rest : { ...rest, passcode }
+}
+
+export const EnvelopeSchema = z.preprocess(
+  normalizeEnvelope,
+  z.object({
+    id: id('env-part2'),
+    title: z.string().min(1),
+    label: z.string().min(1),
+    sealedText: z
+      .string()
+      .max(160)
+      .optional()
+      .describe('Atmospheric line on the sealed envelope ("Sealed by order of the prosecutor"). Never names clues or what to combine.'),
+    hint: z
+      .string()
+      .optional()
+      .describe('Optional help, shown only if the player asks. A subtle nudge (which kind of fact to doubt), never which clues to combine.'),
+    revealText: z.string().min(1),
+    passcode: PasscodeSchema.optional(),
+  }),
+)
+
 export const ScenarioSchema = z.object({
   id: id('the-case-slug'),
   episode: z.number().int().min(1),
@@ -151,23 +206,7 @@ export const ScenarioSchema = z.object({
     .min(2),
   documents: z.array(DocumentItemSchema).min(2),
   clues: z.array(ClueNodeSchema).min(2),
-  envelopes: z.array(
-    z.object({
-      id: id('env-part2'),
-      title: z.string().min(1),
-      label: z.string().min(1),
-      hint: z.string().min(1),
-      revealText: z.string().min(1),
-      passcode: z
-        .object({
-          prompt: z.string().min(1),
-          code: z.string().min(1).max(40),
-          hint: z.string().optional(),
-        })
-        .optional()
-        .describe('Alternative unlock by typing a code that appears in another document. Case, spaces, dashes and diacritics are ignored.'),
-    }),
-  ),
+  envelopes: z.array(EnvelopeSchema),
   rules: z.array(ConnectionRuleSchema),
   deduction: z.object({
     intro: z.string().min(1),

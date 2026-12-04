@@ -38,6 +38,15 @@ const SCHEMA = [
     updated_at   INTEGER NOT NULL,
     PRIMARY KEY (user_id, scenario_id)
   )`,
+  // Each player's FIRST solve of a case (a replay after a reset already knows the answer).
+  `CREATE TABLE IF NOT EXISTS solves (
+    user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    scenario_id  TEXT NOT NULL,
+    elapsed_ms   INTEGER NOT NULL,
+    solved_at    TEXT NOT NULL,
+    PRIMARY KEY (user_id, scenario_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS solves_board ON solves(scenario_id, elapsed_ms)`,
 ]
 
 export type Database = ReturnType<typeof openDatabase>

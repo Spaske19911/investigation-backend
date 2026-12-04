@@ -16,6 +16,12 @@ export interface AuthedRequest extends Request {
 
 const bearer = (req: Request) => /^Bearer\s+(.+)$/i.exec(req.get('authorization') ?? '')?.[1].trim() ?? ''
 
+/** The logged-in player, if the request carries a valid session token (optional login). */
+export async function userFromRequest(accounts: AccountStore, req: Request): Promise<User | undefined> {
+  const token = bearer(req)
+  return token ? accounts.userForToken(token) : undefined
+}
+
 /** Requires `Authorization: Bearer <session token>`; sets req.user. */
 export function requireUser(accounts: AccountStore): RequestHandler {
   return async (req: AuthedRequest, res, next) => {

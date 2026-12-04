@@ -56,7 +56,14 @@ The body can be the case itself or `{ "scenario": … }`.
 | PUT | `/api/progress/:caseId` | 🔑 `{ data, updatedAt }`. 409 if the server's copy is newer |
 | DELETE | `/api/progress/:caseId` | 🔑 204 |
 
+| POST | `/api/solves/:caseId` | 🔑 `{ elapsedMs }`. Records the player's **first** solve (201). A later solve returns 200 and keeps the first time. Times under 30 s are rejected |
+| GET | `/api/solves/:caseId` | Leaderboard: `{ total, top: [{ rank, player, elapsedMs, solvedAt, you }], you }`. `?limit=` up to 50. `player` is a shortened email (`ana***@gmail.com`). With a token, the response also includes your own place in `you` |
+
 🔑 = `Authorization: Bearer <token>` from register or login.
+
+Solve times are reported by the game, so a player who edits their client could
+submit a fake time. That's acceptable for a friendly leaderboard, but it isn't
+proof of a real time.
 
 - **Passwords:** hashed with scrypt from Node's crypto module and never stored in plain text.
 - **Sessions:** last 30 days. Only a SHA-256 hash of each token is stored, so a copy of

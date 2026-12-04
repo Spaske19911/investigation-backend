@@ -104,6 +104,35 @@ export function openAccountStore(database: Database) {
       return { saved: false, updatedAt: Number(row?.updated_at ?? 0) }
     },
 
+    /** Records the first solve only; returns false if the player had already solved this case. */
+    async recordSolve(userId: string, scenarioId: string, elapsedMs: number): Promise<boolean> {
+      const rs = await query(
+        'INSERT INTO solves (user_id, scenario_id, elapsed_ms, solved_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
+        [userId, scenarioId, Math.round(elapsedMs), new Date().toISOString()],
+      )
+      return rs.rowsAffected > 0
+    },
+
+    /** Fastest first-solves of a case, plus the given player's own entry (even outside the top). */
+    async leaderboard(scenarioId: string, limit: number, userId?: string) {
+      const rs = await query(
+        `SELECT solves.user_id, users.email, solves.elapsed_ms, solves.solved_at,
+                RANK() OVER (ORDER BY solves.elapsed_ms) AS rank
+         FROM solves JOIN users ON users.id = solves.user_id
+         WHERE solves.scenario_id = ?
+         ORDER BY solves.elapsed_ms, solves.solved_at`,
+        [scenarioId],
+      )
+      const rows = rs.rows.map((row) => ({
+        rank: Number(row.rank),
+        userId: String(row.user_id),
+        email: String(row.email),
+        elapsedMs: Number(row.elapsed_ms),
+        solvedAt: String(row.solved_at),
+      }))
+      return { total: rows.length, top: rows.slice(0, limit), mine: userId ? rows.find((r) => r.userId === userId) : undefined }
+    },
+
     async deleteProgress(userId: string, scenarioId: string): Promise<void> {
       await query('DELETE FROM progress WHERE user_id = ? AND scenario_id = ?', [userId, scenarioId])
     },

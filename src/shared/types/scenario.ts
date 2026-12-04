@@ -125,9 +125,12 @@ export interface ClueNode {
 /* ------------------------------------------------------------------ */
 
 /**
- * Alternative unlock: the player types a code found elsewhere in the case
- * (safe combination, plate, account number…). Matching ignores case, spaces,
- * dashes, dots and diacritics.
+ * A lock the player opens by typing a code (safe combination, PIN, plate…).
+ * An envelope with a passcode opens ONLY by its code, never by a rule.
+ * Matching ignores case, spaces, dashes, dots and diacritics.
+ *
+ * Puzzle rule: the code is worked out from facts in two or more documents
+ * (`sources`) and is never printed ready-made anywhere in the case.
  */
 export interface EnvelopePasscode {
   /** Question on the lock, e.g. "4-digit PIN of the USB stick". */
@@ -135,6 +138,10 @@ export interface EnvelopePasscode {
   code: string
   /** Offered after a few wrong attempts. */
   hint?: string
+  /** Documents (2+) whose facts together give the code; lets the validator check it is reachable. */
+  sources?: DocumentId[]
+  /** How the code is derived. For the author and the post-game breakdown; never shown while locked. */
+  solution?: string
 }
 
 export interface SealedEnvelope {
@@ -142,8 +149,10 @@ export interface SealedEnvelope {
   title: string
   /** e.g. "Part 2" */
   label: string
-  /** Shown on the sealed envelope: a nudge toward the connection that opens it. */
-  hint: string
+  /** Atmospheric line on the sealed envelope, e.g. "Sealed by order of the prosecutor." Never names clues. */
+  sealedText?: string
+  /** Optional nudge, shown only when the player asks for help. Must not say which clues to combine. */
+  hint?: string
   /** Shown when the seal breaks. */
   revealText: string
   /** Optional: can also (or only) be opened by typing this code. */
