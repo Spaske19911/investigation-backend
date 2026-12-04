@@ -7,9 +7,12 @@ import { loadConfig } from '../src/config.js'
 import { openAccountStore } from '../src/accounts.js'
 import { openDatabase } from '../src/database.js'
 import { openCaseStore } from '../src/db.js'
+import { migrateClueMarkup } from '../src/shared/schema/parseScenario.js'
 
 const TOKEN = 'test-token'
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/case.json', import.meta.url), 'utf8'))
+/** What the server stores: older [[clue|phrase]] markup is converted to plain text + matchPhrases. */
+const stored = migrateClueMarkup(fixture)
 
 const database = openDatabase(':memory:')
 const stores = { cases: openCaseStore(database), accounts: openAccountStore(database) }
@@ -78,11 +81,11 @@ describe('cases API', () => {
     assert.equal(list.cases[0].scenario, undefined, 'list has summaries only')
 
     const full = await json(await call('GET', '/api/cases?full=1'))
-    assert.deepEqual(full.cases[0].scenario, fixture)
+    assert.deepEqual(full.cases[0].scenario, stored)
     assert.equal(full.cases[0].summary.id, fixture.id)
 
     const one = await json(await call('GET', `/api/cases/${fixture.id}`))
-    assert.deepEqual(one.scenario, fixture)
+    assert.deepEqual(one.scenario, stored)
   })
 
   test('a second create conflicts; overwrite or PUT replaces', async () => {

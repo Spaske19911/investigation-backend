@@ -20,7 +20,7 @@ const id = (prefixHint: string) =>
 const richText = z
   .string()
   .min(1)
-  .describe('Text. Mark a clickable clue phrase inline as [[clueId|visible phrase]].')
+  .describe('Plain text exactly as the player reads it. No markup of any kind.')
 
 const HeadingBlock = z.object({ type: z.literal('heading'), text: richText })
 const ParagraphBlock = z.object({ type: z.literal('paragraph'), text: richText })
@@ -86,7 +86,15 @@ export const ClueNodeSchema = z.object({
   label: z.string().min(1).max(48).describe('Short headline for the clue card'),
   detail: z.string().min(1).max(110).describe('One-line annotation'),
   category: z.enum(['time', 'evidence', 'alibi', 'statement', 'location', 'motive', 'person']),
-  sourceDocumentId: z.string().describe('The document whose text contains this clue’s [[markup]]'),
+  sourceDocumentId: z.string().describe('The document whose text contains this clue'),
+  matchPhrases: z
+    .array(z.string().min(3).max(160))
+    .min(1)
+    .max(6)
+    .optional()
+    .describe(
+      'Required in new cases. 1–3 phrases copied character-for-character from the source document’s text (3–12 words each). A pin from that document that contains one of them, or most of it, becomes this clue.',
+    ),
   suspectIds: z.array(z.string()).optional(),
   isRedHerring: z.boolean().optional().describe('True fact that leads nowhere. Hidden in play, shown in the post-game breakdown.'),
 })

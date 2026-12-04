@@ -1,34 +1,22 @@
 // Copied from the frontend (src/engine/richText.ts) by `npm run sync:shared`. Do not edit here.
-import type { ClueId, DocumentBlock, RichText } from '../types/scenario.js'
+import type { ClueId, ClueNode, DocumentBlock, DocumentId, RichText } from '../types/scenario.js'
 
-export type TextSegment = { kind: 'text'; text: string } | { kind: 'clue'; clueId: ClueId; text: string }
+/**
+ * Documents are plain text. The player can pin any sentence or any selected
+ * span to the board; a pin becomes a clue card when it matches one of the
+ * clue's `matchPhrases` in the same document, otherwise a plain note.
+ *
+ * Cases written before this used inline `[[clueId|phrase]]` markup. It is
+ * converted on load (see migrateClueMarkup); `plainText` strips any leftovers.
+ */
+export const CLUE_MARKUP = /\[\[([\w-]+)\|([^\]]+)\]\]/g
 
-/** `[[clueId|visible phrase]]` */
-const CLUE_MARKUP = /\[\[([\w-]+)\|([^\]]+)\]\]/g
-
-export function parseRichText(input: RichText): TextSegment[] {
-  const segments: TextSegment[] = []
-  let cursor = 0
-  for (const match of input.matchAll(CLUE_MARKUP)) {
-    const start = match.index ?? 0
-    if (start > cursor) segments.push({ kind: 'text', text: input.slice(cursor, start) })
-    segments.push({ kind: 'clue', clueId: match[1], text: match[2] })
-    cursor = start + match[0].length
-  }
-  if (cursor < input.length) segments.push({ kind: 'text', text: input.slice(cursor) })
-  return segments
-}
-
-/** Text as the player reads it, markup removed. */
+/** Text as the player reads it (legacy markup removed). */
 export function plainText(input: RichText): string {
   return input.replace(CLUE_MARKUP, '$2')
 }
 
-export function clueRefsIn(input: RichText): ClueId[] {
-  return [...input.matchAll(CLUE_MARKUP)].map((m) => m[1])
-}
-
-/** Every rich-text string inside a block tree. */
+/** Every text string inside a block tree. */
 export function textsInBlocks(blocks: DocumentBlock[]): RichText[] {
   const out: RichText[] = []
   for (const block of blocks) {
@@ -59,6 +47,93 @@ export function textsInBlocks(blocks: DocumentBlock[]): RichText[] {
   return out
 }
 
-export function clueRefsInBlocks(blocks: DocumentBlock[]): ClueId[] {
-  return textsInBlocks(blocks).flatMap(clueRefsIn)
+/** All readable text of a document, one string per text unit. */
+export const documentTexts = (blocks: DocumentBlock[]) => textsInBlocks(blocks).map(plainText)
+
+/** Lowercase, no diacritics, punctuation collapsed to single spaces: for tolerant matching. */
+export function foldText(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .replace(/ß/g, 'ss')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+}
+
+/** Words after which a period does not end a sentence. */
+const ABBREVIATIONS = new Set([
+  'mr', 'mrs', 'ms', 'dr', 'st', 'no', 'nr', 'vs', 'etc', 'approx', 'inc', 'ltd', 'jr', 'sr', 'prof', 'det', 'insp', 'sgt', 'lt', 'capt',
+  'br', 'ul', 'tel', 'sv', 'gosp', 'gđa', 'gđica', 'ing', 'inž', 'npr', 'tzv', 'tj', 'itd', 'ca', 'god', 'str', 'bul',
+])
+
+/**
+ * Splits text into sentences. The pieces concatenate back to the input exactly
+ * (whitespace stays at the end of each piece), so rendering them loses nothing.
+ */
+export function splitSentences(text: string): string[] {
+  const pieces: string[] = []
+  let start = 0
+  for (const m of text.matchAll(/[.!?…]+["'”’»)\]]*\s+/g)) {
+    const end = (m.index ?? 0) + m[0].length
+    const next = text[end]
+    if (!next || /\p{Ll}/u.test(next)) continue // "… and so on. then" is not a new sentence
+    if (m[0][0] === '.') {
+      const word = /([\p{L}.]+)$/u.exec(text.slice(start, m.index))?.[1] ?? ''
+      const last = word.split('.').filter(Boolean).pop() ?? ''
+      if (last.length === 1 || ABBREVIATIONS.has(last.toLowerCase())) continue // "D.I. Calloway", "Dr. Hale"
+    }
+    pieces.push(text.slice(start, end))
+    start = end
+  }
+  if (start < text.length) pieces.push(text.slice(start))
+  return pieces
+}
+
+/** Length of the longest common substring (both inputs already folded). */
+function commonRun(a: string, b: string): { length: number; at: number } {
+  let best = { length: 0, at: -1 }
+  let prev = new Array<number>(b.length + 1).fill(0)
+  for (let i = 1; i <= a.length; i++) {
+    const row = new Array<number>(b.length + 1).fill(0)
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        row[j] = prev[j - 1] + 1
+        if (row[j] > best.length) best = { length: row[j], at: i - row[j] }
+      }
+    }
+    prev = row
+  }
+  return best
+}
+
+/** How much of a phrase a pin must cover to count as that clue. */
+const MIN_COVERAGE = 0.6
+const MIN_CHARS = 8
+
+/**
+ * Clues in `docId` whose match phrases the pinned text covers, in reading order
+ * of the pin. A phrase counts when the pin contains it, or overlaps at least
+ * 60% of it (so a selection that clips a word at either end still works).
+ */
+export function matchingClues(clues: readonly ClueNode[], docId: DocumentId, text: string): ClueId[] {
+  const pin = foldText(plainText(text))
+  if (!pin) return []
+  const hits: { id: ClueId; at: number; coverage: number }[] = []
+  for (const clue of clues) {
+    if (clue.sourceDocumentId !== docId) continue
+    let best: { at: number; coverage: number } | null = null
+    for (const phrase of clue.matchPhrases ?? []) {
+      const f = foldText(phrase)
+      if (!f) continue
+      const inside = pin.indexOf(f)
+      const run = inside >= 0 ? { length: f.length, at: inside } : commonRun(pin, f)
+      if (run.length < Math.min(f.length, Math.max(MIN_CHARS, Math.ceil(f.length * MIN_COVERAGE)))) continue
+      const coverage = run.length / f.length
+      if (!best || coverage > best.coverage || (coverage === best.coverage && run.at < best.at)) best = { at: run.at, coverage }
+    }
+    if (best) hits.push({ id: clue.id, ...best })
+  }
+  return hits.sort((a, b) => a.at - b.at || b.coverage - a.coverage).map((h) => h.id)
 }

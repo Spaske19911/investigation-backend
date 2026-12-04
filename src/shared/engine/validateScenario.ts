@@ -2,7 +2,7 @@
 import type { ClueId, EnvelopeId, Scenario } from '../types/scenario.js'
 import { getDifficultyMeta, inferDifficulty } from './difficulty.js'
 import { codeAppearsIn, normalizeCode } from './passcode.js'
-import { clueRefsInBlocks, plainText, textsInBlocks } from './richText.js'
+import { documentTexts, foldText, matchingClues, splitSentences, textsInBlocks } from './richText.js'
 
 export interface ScenarioReport {
   /** The case is broken or unsolvable; it must not be played. */
@@ -12,8 +12,6 @@ export interface ScenarioReport {
   /** How each envelope opens in the simulated playthrough, in order. */
   acts: { envelopeId: EnvelopeId; openedBy: string }[]
 }
-
-const CLUE_MARKUP = /\[\[([\w-]+)\|([^\]]+)\]\]/g
 
 function duplicates(ids: string[]): string[] {
   const seen = new Set<string>()
@@ -46,29 +44,52 @@ export function validateScenario(s: Scenario): ScenarioReport {
   ]
   for (const [kind, ids] of dupChecks) duplicates(ids).forEach((id) => errors.push(`Duplicate ${kind} id "${id}".`))
 
-  /* ---- documents & markup ---- */
-  const referenced = new Set<ClueId>()
+  /* ---- documents: plain text ---- */
   for (const doc of s.documents) {
     if (doc.envelopeId && !envelopeIds.has(doc.envelopeId))
       errors.push(`Document "${doc.id}" uses unknown envelope "${doc.envelopeId}".`)
     for (const text of textsInBlocks(doc.blocks)) {
-      if (text.replace(CLUE_MARKUP, '').includes('[['))
-        errors.push(`Malformed clue markup in "${doc.id}": ${JSON.stringify(text.slice(0, 80))}. Use [[clueId|phrase]].`)
-    }
-    for (const ref of clueRefsInBlocks(doc.blocks)) {
-      referenced.add(ref)
-      const clue = s.clues.find((c) => c.id === ref)
-      if (!clue) errors.push(`Document "${doc.id}" marks up unknown clue "${ref}".`)
-      else if (clue.sourceDocumentId !== doc.id)
-        errors.push(`Clue "${ref}" is marked up in "${doc.id}" but its sourceDocumentId is "${clue.sourceDocumentId}".`)
+      if (text.includes('[[') || text.includes(']]'))
+        errors.push(`Document "${doc.id}" contains markup: ${JSON.stringify(text.slice(0, 80))}. Documents are plain text; put the clue's phrase in its matchPhrases.`)
     }
   }
 
-  /* ---- clues ---- */
+  /* ---- clues: each one is found by its match phrases in its own document ---- */
+  const docFolded = new Map(s.documents.map((d) => [d.id, documentTexts(d.blocks).map(foldText).join('\n')]))
+  const phraseOwner = new Map<string, ClueId>()
   for (const clue of s.clues) {
     if (!docIds.has(clue.sourceDocumentId)) errors.push(`Clue "${clue.id}" has unknown sourceDocumentId "${clue.sourceDocumentId}".`)
-    if (!referenced.has(clue.id)) errors.push(`Clue "${clue.id}" is never marked up as [[${clue.id}|…]] in any document.`)
     clue.suspectIds?.forEach((id) => suspectIds.has(id) || errors.push(`Clue "${clue.id}" tags unknown suspect "${id}".`))
+    const phrases = clue.matchPhrases ?? []
+    if (phrases.length === 0) {
+      errors.push(`Clue "${clue.id}" has no matchPhrases; the player could never pin it. Copy 1–3 exact phrases from "${clue.sourceDocumentId}".`)
+      continue
+    }
+    const text = docFolded.get(clue.sourceDocumentId) ?? ''
+    for (const phrase of phrases) {
+      const f = foldText(phrase)
+      if (!f) {
+        errors.push(`Clue "${clue.id}": match phrase ${JSON.stringify(phrase)} has no letters or digits.`)
+        continue
+      }
+      if (docIds.has(clue.sourceDocumentId) && !text.includes(f))
+        errors.push(`Clue "${clue.id}": match phrase ${JSON.stringify(phrase)} is not in the text of "${clue.sourceDocumentId}". Copy it exactly from the document.`)
+      if (f.length < 8) warnings.push(`Clue "${clue.id}": match phrase ${JSON.stringify(phrase)} is very short and may match by accident.`)
+      const owner = phraseOwner.get(`${clue.sourceDocumentId}\u0000${f}`)
+      if (owner && owner !== clue.id)
+        errors.push(`Clues "${owner}" and "${clue.id}" share the match phrase ${JSON.stringify(phrase)} in "${clue.sourceDocumentId}"; a pin can't tell them apart.`)
+      phraseOwner.set(`${clue.sourceDocumentId}\u0000${f}`, clue.id)
+    }
+  }
+  /* One click pins one sentence: two clues in the same sentence means the second needs a second click. */
+  for (const doc of s.documents) {
+    for (const text of documentTexts(doc.blocks)) {
+      for (const sentence of splitSentences(text)) {
+        const hits = matchingClues(s.clues, doc.id, sentence)
+        if (hits.length > 1)
+          warnings.push(`"${doc.id}": one sentence holds clues ${hits.join(', ')}. Give each clue its own sentence.`)
+      }
+    }
   }
 
   /* ---- rules ---- */
@@ -146,9 +167,8 @@ export function validateScenario(s: Scenario): ScenarioReport {
    * documents → more rules… A rule may use clues from any envelope opened
    * earlier (env-part2 clues can open env-part3); only circular chains fail.
    */
-  const envelopeOfClue = new Map<ClueId, EnvelopeId | undefined>()
-  for (const doc of s.documents) for (const ref of clueRefsInBlocks(doc.blocks)) envelopeOfClue.set(ref, doc.envelopeId)
-  const docPlainText = (d: (typeof s.documents)[number]) => textsInBlocks(d.blocks).map(plainText).join('\n')
+  const cluesIn = (docId: string) => s.clues.filter((c) => c.sourceDocumentId === docId).map((c) => c.id)
+  const docPlainText = (d: (typeof s.documents)[number]) => documentTexts(d.blocks).join('\n')
 
   const unlocked = new Set<EnvelopeId>()
   const openedBy = new Map<EnvelopeId, string>()
@@ -218,7 +238,7 @@ export function validateScenario(s: Scenario): ScenarioReport {
   let available = new Set<ClueId>()
   for (;;) {
     const docs = s.documents.filter((d) => !d.envelopeId || unlocked.has(d.envelopeId))
-    available = new Set(docs.flatMap((d) => clueRefsInBlocks(d.blocks)).filter((id) => clueIds.has(id)))
+    available = new Set(docs.flatMap((d) => cluesIn(d.id)))
     const ok = ([a, b]: readonly [string, string]) => available.has(a) && available.has(b)
     let progressed = false
     const open = (env: EnvelopeId, how: string) => {
@@ -260,13 +280,13 @@ export function validateScenario(s: Scenario): ScenarioReport {
       const pairs = [...(rule.when.allOf ?? []), ...(rule.when.anyOf ?? [])]
       const missing = [...new Set(pairs.flat())].filter((id) => clueIds.has(id) && !available.has(id))
       for (const id of missing) {
-        const sealedIn = envelopeOfClue.get(id)
+        const sealedIn = docById.get(s.clues.find((c) => c.id === id)?.sourceDocumentId ?? '')?.envelopeId
         reasons.push(
           sealedIn === env.id
             ? `rule "${rule.id}" needs "${id}", which is sealed inside "${env.id}" itself (circular)`
             : sealedIn
               ? `rule "${rule.id}" needs "${id}", sealed in "${sealedIn}", which never opens`
-              : `rule "${rule.id}" needs "${id}", which is never marked up`,
+              : `rule "${rule.id}" needs "${id}", whose document is never available`,
         )
       }
     }
@@ -282,7 +302,7 @@ export function validateScenario(s: Scenario): ScenarioReport {
     errors.push(`Envelope "${env.id}" can never be opened: ${reasons.join('; ') || 'its rules can never all be satisfied'}.`)
   }
   for (const clue of s.clues) {
-    if (referenced.has(clue.id) && !available.has(clue.id)) errors.push(`Clue "${clue.id}" is unreachable in play.`)
+    if (docIds.has(clue.sourceDocumentId) && !available.has(clue.id)) errors.push(`Clue "${clue.id}" is unreachable in play.`)
   }
   for (const rule of s.rules) {
     if (!firedRules.has(rule.id)) warnings.push(`Rule "${rule.id}" can never fire with reachable clues.`)
@@ -306,21 +326,9 @@ export function validateScenario(s: Scenario): ScenarioReport {
   /* ---- design warnings ---- */
   if (s.clues.length < 6) warnings.push(`Only ${s.clues.length} clues; 8–12 makes a better board.`)
 
-  /* ---- noise: highlights must not give the solution away ----
-   * "Background" clues drive no rule and answer no question. Without enough of
-   * them, everything highlighted matters and the player stops reading. */
-  const meaningful = new Set<ClueId>([
-    ...s.rules.flatMap((r) => [...(r.when.allOf ?? []), ...(r.when.anyOf ?? [])].flat()),
-    ...s.deduction.questions.filter((q) => q.source === 'clue').flatMap((q) => q.correctAnswerIds),
-  ])
-  const background = s.clues.filter((c) => !meaningful.has(c.id)).length
-  if (s.clues.length >= 6 && background / s.clues.length < 0.4)
-    warnings.push(
-      `Only ${background} of ${s.clues.length} clues (${Math.round((100 * background) / s.clues.length)}%) are background details used by no rule or answer; aim for 40%+ so highlights don't give the solution away.`,
-    )
   if (s.envelopes.length > 0) {
     const envelopeClues = new Set(
-      s.documents.filter((d) => d.envelopeId).flatMap((d) => clueRefsInBlocks(d.blocks)),
+      s.documents.filter((d) => d.envelopeId).flatMap((d) => cluesIn(d.id)),
     )
     const needsEnvelope = s.deduction.questions.some(
       (q) => q.source === 'clue' && q.correctAnswerIds.every((id) => envelopeClues.has(id)),

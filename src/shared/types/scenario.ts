@@ -20,12 +20,9 @@ export type QuestionId = string
 /* ------------------------------------------------------------------ */
 
 /**
- * Plain text with inline clue markup.
- *
- *   "The ME places the [[c_tod|time of death between 23:00 and 23:45]]."
- *
- * `[[clueId|visible phrase]]` renders as a clickable highlighted phrase
- * that extracts `clueId` onto the Evidence Board.
+ * Plain document text, exactly as the player reads it. No markup: any
+ * sentence or selection can be pinned, and clues are recognised by their
+ * `matchPhrases` (see engine/richText).
  */
 export type RichText = string
 
@@ -109,8 +106,14 @@ export interface ClueNode {
   /** One-line annotation under the headline. */
   detail: string
   category: ClueCategory
-  /** The document whose markup contains this clue. */
+  /** The document whose text contains this clue. */
   sourceDocumentId: DocumentId
+  /**
+   * Exact phrases from the source document's text that identify this clue. A pin
+   * (clicked sentence or selection) from that document that contains, or covers
+   * most of, one of them becomes this clue's card.
+   */
+  matchPhrases?: string[]
   /** Suspects this clue concerns (shown as tags on the card). */
   suspectIds?: SuspectId[]
   /**
