@@ -72,12 +72,20 @@ const TIERS: TierDef[] = [
     classes: { fill: 'bg-orange-600', text: 'text-orange-800', textOnDark: 'text-orange-300', soft: 'bg-orange-600/10 ring-orange-700/40' },
   },
   {
-    max: 10,
+    max: 9,
     tier: 'extreme',
     tierLabel: 'Ekstremni maraton',
     estimatedMinutes: '35–50 min',
     badgeColor: 'rose',
     classes: { fill: 'bg-rose-700', text: 'text-rose-800', textOnDark: 'text-rose-300', soft: 'bg-rose-700/10 ring-rose-800/40' },
+  },
+  {
+    max: 10,
+    tier: 'extreme',
+    tierLabel: 'Epski slučaj',
+    estimatedMinutes: '60–90 min',
+    badgeColor: 'rose',
+    classes: { fill: 'bg-rose-800', text: 'text-rose-900', textOnDark: 'text-rose-300', soft: 'bg-rose-800/10 ring-rose-900/40' },
   },
 ]
 
@@ -95,9 +103,11 @@ type DifficultyShape = Pick<Scenario, 'envelopes' | 'clues' | 'deduction'>
 
 /**
  * Fallback for cases without `difficulty`:
- * 9 for a 3+-envelope case with 20+ clues, 6 with an accomplice or a passcode, otherwise 3.
+ * 10 for a 4+-envelope case with 35+ clues, 9 for a 3+-envelope case with 20+ clues,
+ * 6 with an accomplice or a passcode, otherwise 3.
  */
 export function inferDifficulty(s: DifficultyShape): DifficultyLevel {
+  if (s.envelopes.length >= 4 && s.clues.length >= 35) return 10
   if (s.envelopes.length >= 3 && s.clues.length >= 20) return 9
   const accomplice = s.deduction.questions.some((q) => q.id === 'accomplice')
   const passcode = s.envelopes.some((e) => e.passcode)
@@ -129,7 +139,8 @@ export function matchesDifficultyFilter(level: number, filter: DifficultyFilter)
 }
 
 /** Target level for the AI prompt, from the prompt panel's choices. */
-export function promptDifficultyLevel(choice: 'easy' | 'medium' | 'hard', opts: { accomplice?: boolean; marathon?: boolean } = {}): DifficultyLevel {
+export function promptDifficultyLevel(choice: 'easy' | 'medium' | 'hard', opts: { accomplice?: boolean; marathon?: boolean; epic?: boolean } = {}): DifficultyLevel {
+  if (opts.epic) return 10
   if (opts.marathon) return 9
   const base = { easy: 3, medium: 5, hard: 7 }[choice]
   return clampDifficulty(opts.accomplice ? base + 1 : base)

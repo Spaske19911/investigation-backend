@@ -192,7 +192,7 @@ export const ScenarioSchema = z.object({
     .min(1)
     .max(10)
     .optional()
-    .describe('Difficulty 1–10: 1–2 intro, 3–4 easy, 5–6 medium (accomplice), 7–8 hard, 9–10 extreme 3-act marathon'),
+    .describe('Difficulty 1–10: 1–2 intro, 3–4 easy, 5–6 medium (accomplice), 7–8 hard, 9 extreme 3-act marathon, 10 epic 4–5-act case (60–90 min)'),
   title: z.string().min(1),
   tagline: z.string().min(1),
   setting: z.string().min(1),
