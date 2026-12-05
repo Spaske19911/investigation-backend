@@ -7,6 +7,7 @@ import { loadConfig } from '../src/config.js'
 import { openAccountStore } from '../src/accounts.js'
 import { openDatabase } from '../src/database.js'
 import { openCaseStore } from '../src/db.js'
+import { openRoomStore } from '../src/rooms.js'
 import { migrateClueMarkup } from '../src/shared/schema/parseScenario.js'
 
 const TOKEN = 'test-token'
@@ -15,7 +16,7 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/case.json', import.m
 const stored = migrateClueMarkup(fixture)
 
 const database = openDatabase(':memory:')
-const stores = { cases: openCaseStore(database), accounts: openAccountStore(database) }
+const stores = { cases: openCaseStore(database), accounts: openAccountStore(database), rooms: openRoomStore(database) }
 const config = { ...loadConfig({}), adminToken: TOKEN }
 let base = ''
 let close = () => {}

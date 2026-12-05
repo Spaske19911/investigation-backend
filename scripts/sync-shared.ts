@@ -16,12 +16,18 @@ const frontend = resolve(root, process.env.FRONTEND_DIR ?? '../investigation')
 
 const FILES = [
   'types/scenario.ts',
+  'types/game.ts',
+  'types/coop.ts',
   'schema/scenarioSchema.ts',
   'schema/parseScenario.ts',
   'engine/validateScenario.ts',
   'engine/difficulty.ts',
   'engine/passcode.ts',
   'engine/richText.ts',
+  'engine/rules.ts',
+  'engine/deduction.ts',
+  'engine/layout.ts',
+  'engine/coop.ts',
 ]
 
 const HEADER = '// Copied from the frontend (src/{file}) by `npm run sync:shared`. Do not edit here.\n'

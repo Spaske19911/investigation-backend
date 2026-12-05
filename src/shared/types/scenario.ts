@@ -90,8 +90,14 @@ export interface DocumentItem {
   classification?: string
   /** Documents with an envelope stay hidden until that envelope is unsealed. */
   envelopeId?: EnvelopeId
+  /** Co-op: the investigator role that holds this file (default: chosen by its kind). */
+  role?: CoopRoleId
   blocks: DocumentBlock[]
 }
+
+/** Co-op investigator roles; each one reads its own share of the case file. */
+export type CoopRoleId = 'field-detective' | 'interrogator' | 'tech-analyst' | 'forensic-med'
+export const COOP_ROLE_IDS: readonly CoopRoleId[] = ['field-detective', 'interrogator', 'tech-analyst', 'forensic-med']
 
 /* ------------------------------------------------------------------ */
 /* Clues                                                               */

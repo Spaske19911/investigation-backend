@@ -47,6 +47,21 @@ const SCHEMA = [
     PRIMARY KEY (user_id, scenario_id)
   )`,
   `CREATE INDEX IF NOT EXISTS solves_board ON solves(scenario_id, elapsed_ms)`,
+  // Co-op rooms: the case is copied in when the room opens, so later edits can't break a game.
+  `CREATE TABLE IF NOT EXISTS rooms (
+    code        TEXT PRIMARY KEY,
+    scenario    TEXT NOT NULL,
+    state       TEXT NOT NULL,
+    version     INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+  )`,
+  // When each player was last heard from (kept apart so polling doesn't bump the room's version).
+  `CREATE TABLE IF NOT EXISTS room_presence (
+    code       TEXT NOT NULL,
+    player_id  TEXT NOT NULL,
+    last_seen  INTEGER NOT NULL,
+    PRIMARY KEY (code, player_id)
+  )`,
 ]
 
 export type Database = ReturnType<typeof openDatabase>

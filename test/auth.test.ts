@@ -6,9 +6,10 @@ import { createApp } from '../src/createApp.js'
 import { loadConfig } from '../src/config.js'
 import { openDatabase } from '../src/database.js'
 import { openCaseStore } from '../src/db.js'
+import { openRoomStore } from '../src/rooms.js'
 
 const database = openDatabase(':memory:')
-const app = createApp({ cases: openCaseStore(database), accounts: openAccountStore(database) }, loadConfig({}))
+const app = createApp({ cases: openCaseStore(database), accounts: openAccountStore(database), rooms: openRoomStore(database) }, loadConfig({}))
 let base = ''
 let close = () => {}
 before(async () => {

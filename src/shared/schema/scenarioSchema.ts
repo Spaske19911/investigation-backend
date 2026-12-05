@@ -78,6 +78,10 @@ export const DocumentItemSchema = z.object({
   date: z.string().min(1),
   classification: z.string().optional(),
   envelopeId: id('env-part2').optional().describe('Set only for documents hidden inside a sealed envelope'),
+  role: z
+    .enum(['field-detective', 'interrogator', 'tech-analyst', 'forensic-med'])
+    .optional()
+    .describe('Co-op only: which investigator holds this file. Omit to assign by kind (police-report → field-detective, transcript → interrogator, phone-log/receipt → tech-analyst, forensic/letter → forensic-med).'),
   blocks: z.array(DocumentBlockSchema).min(1),
 })
 

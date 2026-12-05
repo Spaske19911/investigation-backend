@@ -8,10 +8,11 @@ import { loadConfig } from './config.js'
 import { openAccountStore } from './accounts.js'
 import { openDatabase } from './database.js'
 import { openCaseStore } from './db.js'
+import { openRoomStore } from './rooms.js'
 
 const config = loadConfig()
 const database = openDatabase(config.databaseUrl, config.databaseAuthToken)
-const app = createApp({ cases: openCaseStore(database), accounts: openAccountStore(database) }, config, express())
+const app = createApp({ cases: openCaseStore(database), accounts: openAccountStore(database), rooms: openRoomStore(database) }, config, express())
 
 export default app
 

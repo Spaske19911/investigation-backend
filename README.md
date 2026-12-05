@@ -70,7 +70,7 @@ proof of a real time.
   the database contains no usable logins.
 - **Login limit:** register and login allow 20 attempts per 15 minutes per IP address.
 - **Emails:** compared in lower case, so `Ana@X.com` and `ana@x.com` are one account.
-- **Tables:** `users`, `sessions` and `progress` are created automatically.
+- **Tables:** `users`, `sessions`, `progress` and `solves` are created automatically.
 
 Errors:
 - 400: the body is not valid JSON;
@@ -85,11 +85,35 @@ curl -X POST localhost:8787/api/cases \
   --data @my-case.json
 ```
 
+### Co-op rooms
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/api/rooms` | 🔑 `{ name, caseId }` for a case stored here, or `{ name, scenario }` for any valid case. Returns 201 `{ code, version, state }` |
+| GET | `/api/rooms/:code` | 🔑 `?v=<version>`. Members get `{ member: true, version, state?, presence, now }`, where `state` is included only if it changed. Others get `{ member: false, preview }` |
+| POST | `/api/rooms/:code/join` | 🔑 `{ name }`. Lobby only, at most 4 players. Rejoining is always allowed |
+| POST | `/api/rooms/:code/start` | 🔑 Host only, at least 2 players. Deals the roles |
+| POST | `/api/rooms/:code/leave` | 🔑 Frees the seat in the lobby. Mid-case the player stays a member |
+| GET | `/api/rooms/:code/case` | 🔑 The case as this player may see it, plus `access` (who holds each file) |
+| POST | `/api/rooms/:code/action` | 🔑 `{ action }`: `PIN_TEXT`, `MOVE_CARDS`, `REMOVE_CARD`, `CONNECT`, `DISCONNECT`, `UNLOCK_ENVELOPE`, `REVEAL_HINT`, `UPDATE_DEDUCTION` or `SIGN_OFF_DEDUCTION`. Returns `{ result, version, state }` |
+
+- The room logic is `src/shared/engine/coop.ts`, which is shared with the game.
+- Every change is a compare-and-swap on the room's `version`, retried when two
+  players act at once.
+- Polling is read-only unless the room changed. Presence is written at most
+  every 10 s per player.
+- Tables `rooms` and `room_presence` are created automatically. Rooms are
+  removed 48 hours after their last change.
+- The room keeps its own copy of the case, so editing or deleting the case later
+  doesn't break a game in progress.
+- On Vercel each poll is one function call: four players for an hour is about
+  15,000 calls.
+
 ## Keeping the validator in sync
 
-`src/shared/` holds copies of the frontend's `types/scenario.ts`,
+`src/shared/` holds copies of the frontend's `types/{scenario,game,coop}.ts`,
 `schema/scenarioSchema.ts`, `schema/parseScenario.ts` and
-`engine/{validateScenario,difficulty,passcode,richText}.ts`. After changing
+`engine/{validateScenario,difficulty,passcode,richText,rules,deduction,layout,coop}.ts`. After changing
 any of them in the game, run `npm run sync:shared`. Set `FRONTEND_DIR` if the
 frontend isn't at `../investigation`.
 
