@@ -4,6 +4,7 @@ import type { AccountStore } from '../accounts.js'
 import type { CaseStore } from '../db.js'
 import type { RoomStore } from '../rooms.js'
 import {
+  CHAT_MAX_LENGTH,
   ONLINE_MS,
   applyRoomAction,
   caseForPlayer,
@@ -116,6 +117,7 @@ export function roomsRouter(rooms: RoomStore, cases: CaseStore, accounts: Accoun
   /**
    * `?v=<version>`: the state is sent only when it changed. Members get the
    * whole room; anyone else (about to join) only who is in it.
+   * `&m=<message id>`: also the chat messages after that id (0: the latest ones).
    */
   router.get('/:code', async (req: AuthedRequest, res) => {
     try {
@@ -130,8 +132,13 @@ export function roomsRouter(rooms: RoomStore, cases: CaseStore, accounts: Accoun
         return void res.json({ member: false, preview })
       }
       const state = polled.state
-      await rooms.touch(code, me, Date.now())
-      res.json({ member: true, version: polled.version, ...(state ? { state } : {}), presence: await rooms.presence(code), now: Date.now() })
+      const after = req.query.m === undefined ? null : Math.max(0, Number(req.query.m) || 0)
+      const [, presence, messages] = await Promise.all([
+        rooms.touch(code, me, Date.now()),
+        rooms.presence(code),
+        after === null ? undefined : rooms.messages(code, after),
+      ])
+      res.json({ member: true, version: polled.version, ...(state ? { state } : {}), presence, ...(messages ? { messages } : {}), now: Date.now() })
     } catch (e) {
       send(res, e)
     }
@@ -173,6 +180,25 @@ export function roomsRouter(rooms: RoomStore, cases: CaseStore, accounts: Accoun
         return { state: step.state, result: null }
       })
       res.json({ version: out.version, state: out.state })
+    } catch (e) {
+      send(res, e)
+    }
+  })
+
+  /** Body `{ text }`: a chat message to the room. Replies with the stored message. */
+  router.post('/:code/chat', async (req: AuthedRequest, res) => {
+    try {
+      const code = codeOf(req)
+      const me = req.user!.id
+      const text = typeof req.body?.text === 'string' ? req.body.text.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : ''
+      if (!text) throw new HttpError(400, 'Write something first.')
+      if (text.length > CHAT_MAX_LENGTH) throw new HttpError(413, `Messages can be at most ${CHAT_MAX_LENGTH} characters.`)
+      const name = await rooms.seat(code, me)
+      if (name === undefined) throw new HttpError(404, `No room ${code}.`)
+      if (name === null) throw new HttpError(403, 'You are not in this room.')
+      const now = Date.now()
+      const [message] = await Promise.all([rooms.say(code, me, name, text, now), rooms.touch(code, me, now)])
+      res.status(201).json({ message })
     } catch (e) {
       send(res, e)
     }

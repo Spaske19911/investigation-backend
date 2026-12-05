@@ -22,6 +22,9 @@ const MAX_EVENTS = 60
 const MAX_EXCERPT = 280
 const MAX_CARDS = 200
 
+/** Longest chat message, in characters. */
+export const CHAT_MAX_LENGTH = 500
+
 export const ROLE_INFO: Record<CoopRoleId, { name: string; holds: string }> = {
   'field-detective': { name: 'Field Detective', holds: 'Police and scene reports' },
   interrogator: { name: 'Interrogator', holds: 'Interviews and statements' },

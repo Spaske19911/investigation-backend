@@ -1,11 +1,13 @@
 import type { Database } from './database.js'
-import type { RoomState } from './shared/types/coop.js'
+import type { ChatMessage, RoomState } from './shared/types/coop.js'
 import type { Scenario } from './shared/types/scenario.js'
 
 /** Rooms untouched for this long are deleted when a new room opens. */
 export const ROOM_TTL_MS = 48 * 3_600_000
 /** Presence is written at most this often per player (polling stays read-only in between). */
 const PRESENCE_EVERY_MS = 10_000
+/** A first poll gets this many of the latest messages; later polls get what is new, up to this many. */
+export const CHAT_PAGE = 100
 
 export type RoomStore = ReturnType<typeof openRoomStore>
 
@@ -35,6 +37,7 @@ export function openRoomStore(database: Database) {
     /** False if the code is taken. */
     async create(state: RoomState, scenario: Scenario, now: number): Promise<boolean> {
       await query('DELETE FROM room_presence WHERE code IN (SELECT code FROM rooms WHERE updated_at < ?)', [now - ROOM_TTL_MS])
+      await query('DELETE FROM room_messages WHERE code IN (SELECT code FROM rooms WHERE updated_at < ?)', [now - ROOM_TTL_MS])
       await query('DELETE FROM rooms WHERE updated_at < ?', [now - ROOM_TTL_MS])
       const rs = await query(
         'INSERT INTO rooms (code, scenario, state, version, updated_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT DO NOTHING',
@@ -84,6 +87,35 @@ export function openRoomStore(database: Database) {
          WHERE room_presence.last_seen < ?`,
         [code, playerId, now, now - PRESENCE_EVERY_MS],
       )
+    },
+
+    /** The player's name in the room; null if they aren't in it, undefined if there is no such room. */
+    async seat(code: string, playerId: string): Promise<string | null | undefined> {
+      const row = (
+        await query(
+          `SELECT (SELECT json_extract(value, '$.name') FROM json_each(rooms.state, '$.players')
+                   WHERE json_extract(value, '$.id') = ?) AS name
+           FROM rooms WHERE code = ?`,
+          [playerId, code],
+        )
+      ).rows[0]
+      if (!row) return undefined
+      return row.name === null ? null : String(row.name)
+    },
+
+    async say(code: string, playerId: string, name: string, text: string, at: number): Promise<ChatMessage> {
+      const rs = await query('INSERT INTO room_messages (code, player_id, name, text, at) VALUES (?, ?, ?, ?, ?)', [code, playerId, name, text, at])
+      return { id: Number(rs.lastInsertRowid), by: playerId, name, text, at }
+    },
+
+    /** Messages after id `after`, oldest first; with `after` 0, the latest page. */
+    async messages(code: string, after: number): Promise<ChatMessage[]> {
+      const rs =
+        after > 0
+          ? await query('SELECT id, player_id, name, text, at FROM room_messages WHERE code = ? AND id > ? ORDER BY id LIMIT ?', [code, after, CHAT_PAGE])
+          : await query('SELECT id, player_id, name, text, at FROM room_messages WHERE code = ? ORDER BY id DESC LIMIT ?', [code, CHAT_PAGE])
+      const list = rs.rows.map((r) => ({ id: Number(r.id), by: String(r.player_id), name: String(r.name), text: String(r.text), at: Number(r.at) }))
+      return after > 0 ? list : list.reverse()
     },
 
     async presence(code: string): Promise<Record<string, number>> {

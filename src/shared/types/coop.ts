@@ -112,3 +112,14 @@ export interface DocumentAccess {
   /** Names of the players holding it. */
   heldBy: string[]
 }
+
+/** A line in the room's chat. Ids grow across all rooms, so "everything after id N" is one query. */
+export interface ChatMessage {
+  id: number
+  /** The sender's account id. */
+  by: string
+  /** The sender's name when they wrote it (kept if they later leave). */
+  name: string
+  text: string
+  at: number
+}

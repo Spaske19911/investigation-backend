@@ -62,6 +62,16 @@ const SCHEMA = [
     last_seen  INTEGER NOT NULL,
     PRIMARY KEY (code, player_id)
   )`,
+  // Room chat, apart from the room's state so a message doesn't resend the whole board.
+  `CREATE TABLE IF NOT EXISTS room_messages (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    code       TEXT NOT NULL,
+    player_id  TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    text       TEXT NOT NULL,
+    at         INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS room_messages_by_room ON room_messages(code, id)`,
 ]
 
 export type Database = ReturnType<typeof openDatabase>

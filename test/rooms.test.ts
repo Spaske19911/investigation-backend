@@ -194,6 +194,26 @@ describe('rooms API', () => {
     assert.deepEqual(reader.scenario.rules.map((r: Json) => r.id), ['r-nikola-lie'])
   })
 
+  test('chat: members write, every member reads what is new; nobody else can', async () => {
+    const say = (token: string, text: unknown) => call('POST', `/api/rooms/${code}/chat`, { text }, token)
+    const first = await say(ana.token, '  Check the parking stub.\r\n\r\n\r\nNow.  ')
+    assert.equal(first.status, 201)
+    assert.equal(first.body.message.text, 'Check the parking stub.\n\nNow.')
+    assert.equal(first.body.message.by, ana.user.id)
+    assert.equal((await say(marko.token, 'On it')).status, 201)
+    assert.equal((await say(marko.token, '   ')).status, 400)
+    assert.equal((await say(marko.token, 'x'.repeat(501))).status, 413)
+    const stranger = await register('chat-stranger@example.com')
+    assert.equal((await say(stranger.token, 'hi')).status, 403)
+
+    const all = (await call('GET', `/api/rooms/${code}?v=0&m=0`, undefined, marko.token)).body.messages
+    assert.deepEqual(all.map((m: Json) => m.text), ['Check the parking stub.\n\nNow.', 'On it'])
+    const after = (await call('GET', `/api/rooms/${code}?v=0&m=${all[0].id}`, undefined, ana.token)).body.messages
+    assert.deepEqual(after.map((m: Json) => m.text), ['On it'])
+    // Without ?m the poll stays as it was
+    assert.equal((await call('GET', `/api/rooms/${code}?v=0`, undefined, ana.token)).body.messages, undefined)
+  })
+
   test('the report is filed only when everyone present has signed; then the full case is shown', async () => {
     const action = (token: string, a: Json) => call('POST', `/api/rooms/${code}/action`, { action: a }, token)
     const letterHolder = documentRoles(scenario).get('doc-letter')

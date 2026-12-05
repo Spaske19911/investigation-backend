@@ -90,10 +90,11 @@ curl -X POST localhost:8787/api/cases \
 | Method | Path | Notes |
 | --- | --- | --- |
 | POST | `/api/rooms` | 🔑 `{ name, caseId }` for a case stored here, or `{ name, scenario }` for any valid case. Returns 201 `{ code, version, state }` |
-| GET | `/api/rooms/:code` | 🔑 `?v=<version>`. Members get `{ member: true, version, state?, presence, now }`, where `state` is included only if it changed. Others get `{ member: false, preview }` |
+| GET | `/api/rooms/:code` | 🔑 `?v=<version>`, optionally `&m=<message id>`. Members get `{ member: true, version, state?, presence, messages?, now }`, where `state` is included only if it changed, and `messages` (chat after that id, or the latest 100 for `m=0`) only when `m` is given. Others get `{ member: false, preview }` |
 | POST | `/api/rooms/:code/join` | 🔑 `{ name }`. Lobby only, at most 4 players. Rejoining is always allowed |
 | POST | `/api/rooms/:code/start` | 🔑 Host only, at least 2 players. Deals the roles |
 | POST | `/api/rooms/:code/leave` | 🔑 Frees the seat in the lobby. Mid-case the player stays a member |
+| POST | `/api/rooms/:code/chat` | 🔑 `{ text }`, up to 500 characters. Members only. Returns 201 `{ message }` |
 | GET | `/api/rooms/:code/case` | 🔑 The case as this player may see it, plus `access` (who holds each file) |
 | POST | `/api/rooms/:code/action` | 🔑 `{ action }`: `PIN_TEXT`, `MOVE_CARDS`, `REMOVE_CARD`, `CONNECT`, `DISCONNECT`, `UNLOCK_ENVELOPE`, `REVEAL_HINT`, `UPDATE_DEDUCTION` or `SIGN_OFF_DEDUCTION`. Returns `{ result, version, state }` |
 
@@ -102,8 +103,9 @@ curl -X POST localhost:8787/api/cases \
   players act at once.
 - Polling is read-only unless the room changed. Presence is written at most
   every 10 s per player.
-- Tables `rooms` and `room_presence` are created automatically. Rooms are
-  removed 48 hours after their last change.
+- Tables `rooms`, `room_presence` and `room_messages` are created automatically.
+  Rooms and their chat are removed 48 hours after the room's last change. Chat
+  lives in its own table, so a message doesn't change the room's `version`.
 - The room keeps its own copy of the case, so editing or deleting the case later
   doesn't break a game in progress.
 - On Vercel each poll is one function call: four players for an hour is about
