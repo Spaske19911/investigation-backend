@@ -2,10 +2,10 @@
 import type { ClueId, ClueNode, DocumentBlock, DocumentId, RichText } from '../types/scenario.js'
 
 /**
- * Documents are plain text. Only a whole reading unit that holds a clue can be
- * pinned: a sentence of a paragraph or note, a dialogue line, a table row, a
- * form field or a heading. A unit holds a clue when it contains (most of) one
- * of the clue's `matchPhrases` from the same document.
+ * Documents are plain text. The player pins whole blocks: a paragraph, a note,
+ * a dialogue line, a table row or a form field. A block becomes a clue card
+ * when it contains (most of) one of a clue's `matchPhrases` from the same
+ * document, otherwise a plain note card; nothing on the page tells them apart.
  *
  * Cases written before this used inline `[[clueId|phrase]]` markup. It is
  * converted on load (see migrateClueMarkup); `plainText` strips any leftovers.
@@ -139,8 +139,10 @@ export function matchingClues(clues: readonly ClueNode[], docId: DocumentId, tex
   return hits.sort((a, b) => a.at - b.at || b.coverage - a.coverage).map((h) => h.id)
 }
 
-/** One pinnable unit of a document: what is matched against the clues, and what the card shows. */
+/** One pinnable block of a document: what is matched against the clues, and what the card shows. */
 export interface PinSegment {
+  /** Where the block sits, e.g. "4", "2.1:r3" (row 3 of block 1 inside section 2); unique per document. */
+  key: string
   /** Text matched against match phrases. */
   text: string
   /** The card's excerpt. */
@@ -150,36 +152,45 @@ export interface PinSegment {
 /** A table row as a card excerpt: non-empty cells joined with " · ". */
 export const rowExcerpt = (cells: RichText[]) => cells.map((c) => plainText(c).trim()).filter(Boolean).join(' · ')
 
-/** Every unit a player could click, in reading order (see the module comment). */
-export function pinSegments(blocks: DocumentBlock[]): PinSegment[] {
+/** Every block a player could click, in document order (headings, stamps and signatures are not pinnable). */
+export function pinSegments(blocks: DocumentBlock[], prefix = ''): PinSegment[] {
   const out: PinSegment[] = []
-  const whole = (text: string, excerpt = text) => out.push({ text, excerpt })
-  for (const block of blocks) {
+  blocks.forEach((block, i) => {
+    const key = `${prefix}${i}`
     switch (block.type) {
-      case 'heading':
-        whole(plainText(block.text))
-        break
       case 'paragraph':
-      case 'note':
-        for (const sentence of splitSentences(plainText(block.text))) if (sentence.trim()) whole(sentence.trim())
+      case 'note': {
+        const text = plainText(block.text).trim()
+        if (text) out.push({ key, text, excerpt: text })
         break
+      }
       case 'fields':
-        block.fields.forEach((f) => whole(plainText(f.value), `${f.label}: ${plainText(f.value)}`))
+        block.fields.forEach((f, j) => out.push({ key: `${key}:f${j}`, text: plainText(f.value), excerpt: `${f.label}: ${plainText(f.value)}` }))
         break
       case 'dialogue':
-        block.lines.forEach((l) => whole(plainText(l.text), `${l.speaker}: ${plainText(l.text)}`))
+        block.lines.forEach((l, j) => out.push({ key: `${key}:l${j}`, text: plainText(l.text), excerpt: `${l.speaker}: ${plainText(l.text)}` }))
         break
       case 'table':
-        block.rows.forEach((row) => whole(row.map(plainText).join(' '), rowExcerpt(row)))
+        block.rows.forEach((row, j) => out.push({ key: `${key}:r${j}`, text: row.map(plainText).join(' '), excerpt: rowExcerpt(row) }))
         break
       case 'section':
-        out.push(...pinSegments(block.blocks))
+        out.push(...pinSegments(block.blocks, `${key}.`))
         break
-      case 'stamp':
-      case 'signature':
-      case 'divider':
+      default:
         break
     }
-  }
+  })
   return out
+}
+
+/**
+ * The cards one click on a block makes: one per clue the block holds, or none
+ * (then it is a note). A block holding a single clue keeps its whole text; when
+ * it holds several, each card shows the sentence its clue is in.
+ */
+export function blockPins(clues: readonly ClueNode[], docId: DocumentId, excerpt: string): { clueId: ClueId; excerpt: string }[] {
+  const ids = matchingClues(clues, docId, excerpt)
+  if (ids.length <= 1) return ids.map((clueId) => ({ clueId, excerpt }))
+  const sentences = splitSentences(excerpt).map((x) => x.trim())
+  return ids.map((clueId) => ({ clueId, excerpt: sentences.find((x) => matchingClues(clues, docId, x).includes(clueId)) ?? excerpt }))
 }

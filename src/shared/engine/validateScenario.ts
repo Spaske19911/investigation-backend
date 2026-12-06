@@ -81,23 +81,13 @@ export function validateScenario(s: Scenario): ScenarioReport {
       phraseOwner.set(`${clue.sourceDocumentId}\u0000${f}`, clue.id)
     }
   }
-  /*
-   * Only whole units are clickable (a sentence, dialogue line, table row, form field, heading),
-   * so every clue must be held by at least one of them.
-   */
+  /* Players pin whole blocks, so every clue must sit inside one paragraph, note, dialogue line, table row or field. */
   const reachable = new Set<ClueId>()
-  for (const doc of s.documents) {
-    for (const segment of pinSegments(doc.blocks)) {
-      const hits = matchingClues(s.clues, doc.id, segment.text)
-      hits.forEach((id) => reachable.add(id))
-      if (hits.length > 1)
-        warnings.push(`"${doc.id}": one sentence or row holds clues ${hits.join(', ')}. Give each clue its own sentence or row.`)
-    }
-  }
+  for (const doc of s.documents) for (const segment of pinSegments(doc.blocks)) matchingClues(s.clues, doc.id, segment.text).forEach((id) => reachable.add(id))
   for (const clue of s.clues) {
     if (docIds.has(clue.sourceDocumentId) && clue.matchPhrases?.length && !reachable.has(clue.id))
       errors.push(
-        `Clue "${clue.id}" can't be pinned: no single sentence, dialogue line, table row or field of "${clue.sourceDocumentId}" contains its match phrase. Keep each phrase inside one sentence.`,
+        `Clue "${clue.id}" can't be pinned: no paragraph, note, dialogue line, table row or field of "${clue.sourceDocumentId}" contains its match phrase (headings can't be pinned).`,
       )
   }
 

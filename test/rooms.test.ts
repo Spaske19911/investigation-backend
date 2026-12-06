@@ -62,6 +62,22 @@ describe('co-op engine', () => {
     assert.ok(starting.includes('forensic-med'))
   })
 
+  test('a block holding two clues pins both, each with its own sentence', () => {
+    const byDoc = new Map<string, string[]>()
+    for (const c of scenario.clues) byDoc.set(c.sourceDocumentId, [...(byDoc.get(c.sourceDocumentId) ?? []), c.id])
+    const [docId, ids] = [...byDoc].find(([, list]) => list.length >= 2)!
+    let state = createRoomState('AB-1234', scenario, { id: 'a', name: 'Ana' }, 0)
+    state = (joinRoom(state, { id: 'b', name: 'Bo' }, 0) as { state: typeof state }).state
+    state = (startRoom(state, 'a', 0) as { state: typeof state }).state
+    const holder = state.players.find((p) => p.roles.includes(documentRoles(scenario).get(docId)!))!.id
+    const text = `${phrase(ids[0])}. ${phrase(ids[1])}.`
+    const ctx = { now: 1, online: [holder], newId: (p: string) => `${p}x` }
+    const step = applyRoomAction(state, scenario, holder, { type: 'PIN_TEXT', documentId: docId, text, blockKey: `${docId}:9`, x: 0, y: 0 }, ctx)
+    assert.deepEqual(step.state.order.slice().sort(), [ids[0], ids[1]].sort())
+    assert.ok(step.state.cards[ids[0]].excerpt.length < text.length)
+    assert.equal(step.state.events.filter((e) => e.kind === 'pin').length, 1)
+  })
+
   test('a wrong report costs a strike and locks the form; the last strike turns the case cold', () => {
     let state = createRoomState('AB-1234', { ...scenario, deduction: { ...scenario.deduction, maxAttempts: 2 } }, { id: 'a', name: 'Ana' }, 0)
     const s2 = { ...scenario, deduction: { ...scenario.deduction, maxAttempts: 2 } }
@@ -147,17 +163,14 @@ describe('rooms API', () => {
     assert.equal(doc('doc-transcript')(mine).blocks.length, 0)
     assert.deepEqual(mine.access['doc-transcript'].heldBy, ['Marko'])
     assert.equal(doc('doc-alarm')(mine).blocks.length, 0) // sealed
-    // Only the clues of her own open files (so her desk knows the leads), never marked as red herrings
-    assert.ok(mine.scenario.clues.length > 0)
-    assert.ok(mine.scenario.clues.every((c: Json) => mine.access[c.sourceDocumentId].readable && !('isRedHerring' in c)))
-    assert.ok(!mine.scenario.clues.some((c: Json) => c.sourceDocumentId === 'doc-transcript' || c.sourceDocumentId === 'doc-alarm'))
+    assert.deepEqual(mine.scenario.clues, [])
     assert.deepEqual(mine.scenario.rules, [])
     assert.ok(mine.scenario.deduction.questions.every((q: Json) => q.correctAnswerIds.length === 0))
     assert.ok(mine.scenario.suspects.every((s: Json) => !('involvement' in s)))
     assert.equal(mine.scenario.solution.headline, '')
   })
 
-  test('pins: only leads from your own files, one card per clue', async () => {
+  test('pins: whole blocks from your own files; clue or note decided by the server; one pin per block', async () => {
     const action = (token: string, a: Json) => call('POST', `/api/rooms/${code}/action`, { action: a }, token)
     const blocked = await action(ana.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), x: 0, y: 0 })
     assert.equal(blocked.status, 403)
@@ -169,17 +182,20 @@ describe('rooms API', () => {
     const parkingToken = pinner.id === ana.user.id ? ana.token : marko.token
     const parking = await action(parkingToken, { type: 'PIN_TEXT', documentId: parkingDoc, text: phrase('c_parking'), x: 300, y: 10 })
     assert.equal(parking.body.result.cardId, 'c_parking')
-    // Text that holds no clue is not a lead: no note cards
+    // A block that holds no clue becomes a note; the same block can't be pinned twice
     const policeHolder = alibi.body.state.players.find((p: Json) => p.roles.includes(documentRoles(scenario).get('doc-police')))
     const policeToken = policeHolder.id === ana.user.id ? ana.token : marko.token
-    const note = await action(policeToken, { type: 'PIN_TEXT', documentId: 'doc-police', text: 'Some words that match no clue at all here', x: 0, y: 200 })
-    assert.equal(note.status, 400)
-    assert.equal(note.body.state.order.length, 2)
-    // A clueId that the text doesn't hold is ignored in favour of the clue it does hold
-    const dup = await action(marko.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), clueId: 'c_parking', x: 0, y: 0 })
+    const plain = { type: 'PIN_TEXT', documentId: 'doc-police', text: 'Some words that match no clue at all here', blockKey: 'doc-police:3', x: 0, y: 200 }
+    const note = await action(policeToken, plain)
+    assert.match(note.body.result.cardId, /^note_/)
+    assert.equal(note.body.state.cards[note.body.result.cardId].blockKey, 'doc-police:3')
+    assert.equal((await action(policeToken, plain)).body.result.outcome, 'duplicate')
+    // The same clue pinned again (any block) is a duplicate
+    const dup = await action(marko.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), x: 0, y: 0 })
     assert.equal(dup.body.result.outcome, 'duplicate')
     assert.equal(dup.body.result.cardId, 'c_nikola_alibi')
-    const pins = dup.body.state.events.filter((e: Json) => e.kind === 'pin')
+    // The feed says the same for clues and notes
+    const pins = note.body.state.events.filter((e: Json) => e.kind === 'pin')
     assert.ok(pins.every((e: Json) => /pinned a card$/.test(e.title)))
     assert.equal((await action(ana.token, { type: 'BOGUS' })).status, 400)
   })

@@ -5,7 +5,7 @@ import { COOP_ROLE_IDS, type CoopRoleId, type DocumentId, type DocumentKind, typ
 import { evaluateDeduction, findRoleConflicts, penaltySeconds } from './deduction.js'
 import { rotationFor } from './layout.js'
 import { codeMatches } from './passcode.js'
-import { matchingClues } from './richText.js'
+import { blockPins, foldText } from './richText.js'
 import { envelopesUnlockedBy, findNewlyTriggeredRules, pairKey } from './rules.js'
 
 /**
@@ -20,6 +20,7 @@ export const MAX_PLAYERS = 4
 export const ONLINE_MS = 45_000
 const MAX_EVENTS = 60
 const MAX_EXCERPT = 280
+const clip = (text: string) => (text.length > MAX_EXCERPT ? `${text.slice(0, MAX_EXCERPT - 1).trimEnd()}…` : text)
 const MAX_CARDS = 200
 
 /** Longest chat message, in characters. */
@@ -177,8 +178,8 @@ export function caseForPlayer(scenario: Scenario, state: RoomState, playerId: st
     ...scenario,
     suspects: scenario.suspects.map(({ involvement: _hidden, ...s }) => s),
     documents: scenario.documents.map((d) => (access[d.id].readable ? d : { ...d, blocks: [] })),
-    // Only the clues of this player's own files, so their desk knows which sentences are leads (never which are red herrings).
-    clues: scenario.clues.filter((c) => access[c.sourceDocumentId]?.readable).map(({ isRedHerring: _hidden, ...c }) => c),
+    // No clues: the server decides whether a pin is a clue or a note, so the browser can't tell which blocks matter.
+    clues: [],
     envelopes: scenario.envelopes.map((e) => ({
       ...e,
       revealText: unlocked.has(e.id) ? e.revealText : '',
@@ -208,9 +209,9 @@ export function parseRoomAction(raw: unknown): RoomAction | null {
       const text = str(a.text, 5000)
       const x = num(a.x)
       const y = num(a.y)
-      const clueId = a.clueId === undefined ? undefined : str(a.clueId, 100)
-      if (clueId === null) return null
-      return documentId && text && x !== null && y !== null ? { type: a.type, documentId, text, x, y, ...(clueId ? { clueId } : {}) } : null
+      const blockKey = a.blockKey === undefined ? undefined : str(a.blockKey, 200)
+      if (blockKey === null) return null
+      return documentId && text && x !== null && y !== null ? { type: a.type, documentId, text, x, y, ...(blockKey ? { blockKey } : {}) } : null
     }
     case 'MOVE_CARDS': {
       if (!Array.isArray(a.moves) || a.moves.length === 0 || a.moves.length > MAX_CARDS) return null
@@ -282,19 +283,43 @@ export function applyRoomAction(
       if (!access?.readable) return fail(state, 'That file is not in your hands.', 403)
       const text = action.text.replace(/\s+/g, ' ').trim()
       if (!text) return fail(state, 'Nothing to pin.', 400)
-      if (state.order.length >= MAX_CARDS) return fail(state, 'The board is full.')
-      const excerpt = text.length > MAX_EXCERPT ? `${text.slice(0, MAX_EXCERPT - 1).trimEnd()}…` : text
-      // Only a lead can be pinned: the text must hold one of this file's clues.
-      const matches = matchingClues(scenario.clues, action.documentId, text)
-      if (matches.length === 0) return fail(state, 'Only leads can be pinned to the board.', 400)
-      const id = action.clueId && matches.includes(action.clueId) ? action.clueId : (matches.find((c) => !state.cards[c]) ?? matches[0])
-      if (state.cards[id]) return { state, result: { ok: true, outcome: 'duplicate', cardId: id } }
-      const z = Object.values(state.cards).reduce((m, c) => Math.max(m, c.z), 0) + 1
-      const card = { id, excerpt, sourceDocumentId: action.documentId, x: action.x, y: action.y, rotation: rotationFor(id), z, pinnedBy: playerId }
-      const next = { ...state, cards: { ...state.cards, [id]: card }, order: [...state.order, id] }
+      const blockKey = action.blockKey?.startsWith(`${action.documentId}:`) ? action.blockKey : undefined
+      const cards = Object.values(state.cards)
+      const sameBlock = blockKey ? cards.find((c) => c.blockKey === blockKey) : undefined
+      if (sameBlock) return { state, result: { ok: true, outcome: 'duplicate', cardId: sameBlock.id } }
+      // One card per clue the block holds, or a note if it holds none (matched on the full text, then clipped).
+      const pins = blockPins(scenario.clues, action.documentId, text).map((p) => ({ ...p, excerpt: clip(p.excerpt) }))
+      const fresh = pins.filter((p) => !state.cards[p.clueId])
+      if (pins.length > 0 && fresh.length === 0) return { state, result: { ok: true, outcome: 'duplicate', cardId: pins[0].clueId } }
+      const excerpt = clip(text)
+      if (pins.length === 0) {
+        const twin = cards.find((c) => c.sourceDocumentId === action.documentId && foldText(c.excerpt) === foldText(excerpt))
+        if (twin) return { state, result: { ok: true, outcome: 'duplicate', cardId: twin.id } }
+      }
+      const list = fresh.length ? fresh : [{ clueId: ctx.newId('note_'), excerpt }]
+      if (state.order.length + list.length > MAX_CARDS) return fail(state, 'The board is full.')
+      let z = cards.reduce((m, c) => Math.max(m, c.z), 0)
+      const added = Object.fromEntries(
+        list.map((p, i) => [
+          p.clueId,
+          {
+            id: p.clueId,
+            excerpt: p.excerpt,
+            sourceDocumentId: action.documentId,
+            ...(blockKey ? { blockKey } : {}),
+            x: action.x + i * 36,
+            y: action.y + i * 36,
+            rotation: rotationFor(p.clueId),
+            z: ++z,
+            pinnedBy: playerId,
+          },
+        ]),
+      )
+      const next = { ...state, cards: { ...state.cards, ...added }, order: [...state.order, ...list.map((p) => p.clueId)] }
+      // Same message for clues and notes: the feed must not reveal which pins matter.
       return {
         state: addEvent(next, { at: now, kind: 'pin', by: playerId, title: `${player.name} pinned a card`, message: short(excerpt) }),
-        result: { ok: true, outcome: 'added', cardId: id },
+        result: { ok: true, outcome: 'added', cardId: list[0].clueId },
       }
     }
 

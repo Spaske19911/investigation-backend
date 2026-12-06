@@ -26,6 +26,8 @@ export interface BoardCard {
   excerpt?: string
   /** Document the text was pinned from. */
   sourceDocumentId?: DocumentId
+  /** "<documentId>:<block>" of the block it was pinned from (see pinSegments); marks that block as pinned. */
+  blockKey?: string
   /** Top-left corner in board (world) coordinates. */
   x: number
   y: number

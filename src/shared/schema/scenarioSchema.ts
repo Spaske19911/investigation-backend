@@ -97,7 +97,7 @@ export const ClueNodeSchema = z.object({
     .max(6)
     .optional()
     .describe(
-      'Required in new cases. 1–3 phrases copied character-for-character from the source document’s text (3–12 words each), each inside one sentence, dialogue line, table row or field. The unit that contains one of them becomes clickable and pins this clue.',
+      'Required in new cases. 1–3 phrases copied character-for-character from the source document’s text (3–12 words each), each inside one sentence of one paragraph, note, dialogue line, table row or field. Pinning the block that contains one of them makes this clue’s card.',
     ),
   suspectIds: z.array(z.string()).optional(),
   isRedHerring: z.boolean().optional().describe('True fact that leads nowhere. Hidden in play, shown in the post-game breakdown.'),
