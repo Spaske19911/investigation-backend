@@ -29,8 +29,14 @@ Node 22 or newer is required.
 
 ## API
 
-Reads are public. Writes need `Authorization: Bearer <ADMIN_TOKEN>`. If
-`ADMIN_TOKEN` isn't set, the API is read-only: writes return 503.
+Reads are public. Case writes need `Authorization: Bearer <token>`, where the
+token is either a player's session token or the `ADMIN_TOKEN`:
+
+- Any logged-in player can add a case; it appears for everyone and the player
+  becomes its owner (`ownerId` in the summary).
+- Only the owner, or the admin token, can replace or delete it. Others get 403.
+  A case added with the admin token has no owner, so only the admin can change it.
+- Without a token: 401.
 
 | Method | Path | Notes |
 | --- | --- | --- |
@@ -38,9 +44,9 @@ Reads are public. Writes need `Authorization: Bearer <ADMIN_TOKEN>`. If
 | GET | `/api/cases` | Library: summaries only (id, episode, title, tagline, setting, difficulty, level, counts, dates). `?full=1` returns `{ summary, scenario }` for every case |
 | GET | `/api/cases/:id` | `{ summary, scenario }`, the full case |
 | POST | `/api/cases/validate` | Dry run: `{ ok, warnings, acts }` or `{ ok: false, errors }` |
-| POST | `/api/cases` | 🔒 Add a case. 201; 409 if the id exists (add `?overwrite=1` to replace) |
+| POST | `/api/cases` | 🔒 Add a case. 201; 409 if the id exists and you may replace it (add `?overwrite=1`); 403 if it belongs to someone else |
 | PUT | `/api/cases/:id` | 🔒 Create or replace; the id must match the case's `id` |
-| DELETE | `/api/cases/:id` | 🔒 204 / 404 |
+| DELETE | `/api/cases/:id` | 🔒 204 / 403 / 404 |
 
 The body can be the case itself or `{ "scenario": … }`.
 

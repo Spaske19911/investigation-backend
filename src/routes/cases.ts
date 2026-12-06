@@ -1,9 +1,40 @@
-import { Router, type Response } from 'express'
-import { requireAdmin } from '../auth.js'
+import { Router, type RequestHandler, type Response } from 'express'
+import type { AccountStore } from '../accounts.js'
+import { isAdminRequest } from '../auth.js'
 import type { Config } from '../config.js'
 import type { CaseStore } from '../db.js'
 import { parseScenario } from '../shared/schema/parseScenario.js'
 import type { Scenario } from '../shared/types/scenario.js'
+import { userFromRequest, type AuthedRequest } from './auth.js'
+
+interface WriterRequest extends AuthedRequest {
+  admin?: boolean
+}
+
+/**
+ * Writes need the admin token or a logged-in player's session. Players add
+ * cases for everyone; only the player who added a case (or the admin) may
+ * replace or delete it.
+ */
+function requireWriter(config: Config, accounts: AccountStore): RequestHandler {
+  return async (req: WriterRequest, res, next) => {
+    if (isAdminRequest(config.adminToken, req)) {
+      req.admin = true
+      return next()
+    }
+    const user = await userFromRequest(accounts, req)
+    if (!user) {
+      res.status(401).json({ error: 'Log in to add cases (or use the admin key).', loggedOut: true })
+      return
+    }
+    req.user = user
+    next()
+  }
+}
+
+/** May this request replace or delete the case? (`owner` from CaseStore.owner) */
+const mayChange = (req: WriterRequest, owner: string | null) => Boolean(req.admin) || (owner !== null && owner === req.user?.id)
+const NOT_YOURS = 'Only the player who added this case (or the admin) can change or delete it. Give your case another id.'
 
 /**
  * Validates a request body as a case. Accepts the case itself or
@@ -23,9 +54,9 @@ function readCase(body: unknown, res: Response, config: Config): { scenario: Sce
   return { scenario: result.scenario, warnings: result.warnings }
 }
 
-export function casesRouter(store: CaseStore, config: Config): Router {
+export function casesRouter(store: CaseStore, config: Config, accounts: AccountStore): Router {
   const router = Router()
-  const admin = requireAdmin(config.adminToken)
+  const writer = requireWriter(config, accounts)
 
   /** Library listing: summaries, or `?full=1` for `{ summary, scenario }` of every case. */
   router.get('/', async (req, res) => {
@@ -53,31 +84,46 @@ export function casesRouter(store: CaseStore, config: Config): Router {
   })
 
   /** Create. 409 if the id is taken; send `?overwrite=1` (or use PUT) to replace. */
-  router.post('/', admin, async (req, res) => {
+  router.post('/', writer, async (req: WriterRequest, res) => {
     const parsed = readCase(req.body, res, config)
     if (!parsed) return
     const overwrite = req.query.overwrite === '1' || req.query.overwrite === 'true'
-    if (!overwrite && (await store.exists(parsed.scenario.id))) {
-      res.status(409).json({ error: `A case "${parsed.scenario.id}" already exists.`, exists: true })
+    const owner = await store.owner(parsed.scenario.id)
+    if (owner !== undefined && !mayChange(req, owner)) {
+      res.status(403).json({ error: `A case "${parsed.scenario.id}" already exists. ${NOT_YOURS}`, exists: true, canReplace: false })
       return
     }
-    const { summary, created } = await store.save(parsed.scenario)
+    if (!overwrite && owner !== undefined) {
+      res.status(409).json({ error: `A case "${parsed.scenario.id}" already exists.`, exists: true, canReplace: true })
+      return
+    }
+    const { summary, created } = await store.save(parsed.scenario, req.user?.id)
     res.status(created ? 201 : 200).json({ case: summary, created, warnings: parsed.warnings })
   })
 
   /** Create or replace the case with this id. */
-  router.put('/:id', admin, async (req, res) => {
+  router.put('/:id', writer, async (req: WriterRequest, res) => {
     const parsed = readCase(req.body, res, config)
     if (!parsed) return
     if (parsed.scenario.id !== req.params.id) {
       res.status(400).json({ error: `The URL says "${req.params.id}" but the case's id is "${parsed.scenario.id}".` })
       return
     }
-    const { summary, created } = await store.save(parsed.scenario)
+    const owner = await store.owner(parsed.scenario.id)
+    if (owner !== undefined && !mayChange(req, owner)) {
+      res.status(403).json({ error: NOT_YOURS })
+      return
+    }
+    const { summary, created } = await store.save(parsed.scenario, req.user?.id)
     res.status(created ? 201 : 200).json({ case: summary, created, warnings: parsed.warnings })
   })
 
-  router.delete('/:id', admin, async (req, res) => {
+  router.delete('/:id', writer, async (req: WriterRequest, res) => {
+    const owner = await store.owner(String(req.params.id))
+    if (owner !== undefined && !mayChange(req, owner)) {
+      res.status(403).json({ error: NOT_YOURS })
+      return
+    }
     if (!(await store.remove(String(req.params.id)))) {
       res.status(404).json({ error: `No case "${req.params.id}".` })
       return

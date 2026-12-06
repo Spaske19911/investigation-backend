@@ -117,13 +117,51 @@ describe('cases API', () => {
   })
 })
 
-describe('read-only mode', () => {
-  test('without ADMIN_TOKEN writes are disabled', async () => {
+describe('players add cases', () => {
+  const register = async (email: string) =>
+    (await json(await call('POST', '/api/auth/register', { email, password: 'lozinka-123' }, null))).token as string
+  const mine = (id: string) => ({ ...fixture, id })
+
+  test('a logged-in player adds a case for everyone; only they (or the admin) can replace or delete it', async () => {
+    const ana = await register('cases-ana@example.com')
+    const bo = await register('cases-bo@example.com')
+    const added = await call('POST', '/api/cases', mine('anas-case'), ana)
+    assert.equal(added.status, 201)
+    assert.ok((await json(added)).case.ownerId)
+    // everyone sees it
+    const listed = await json(await call('GET', '/api/cases', undefined, null))
+    assert.ok(listed.cases.some((c: { id: string }) => c.id === 'anas-case'))
+
+    // Bo can't replace or delete it
+    const boPost = await call('POST', '/api/cases?overwrite=1', mine('anas-case'), bo)
+    assert.equal(boPost.status, 403)
+    assert.equal((await json(boPost)).exists, true)
+    assert.equal((await call('PUT', '/api/cases/anas-case', mine('anas-case'), bo)).status, 403)
+    assert.equal((await call('DELETE', '/api/cases/anas-case', undefined, bo)).status, 403)
+    // Ana is asked first, then may replace
+    const again = await call('POST', '/api/cases', mine('anas-case'), ana)
+    assert.equal(again.status, 409)
+    assert.equal((await json(again)).canReplace, true)
+    assert.equal((await call('POST', '/api/cases?overwrite=1', mine('anas-case'), ana)).status, 200)
+    // a case added with the admin key belongs to no player
+    assert.equal((await call('PUT', '/api/cases/admins-case', mine('admins-case'))).status, 201)
+    assert.equal((await call('DELETE', '/api/cases/admins-case', undefined, ana)).status, 403)
+    // the admin may delete anything; the owner may delete their own
+    assert.equal((await call('DELETE', '/api/cases/admins-case')).status, 204)
+    assert.equal((await call('DELETE', '/api/cases/anas-case', undefined, ana)).status, 204)
+  })
+})
+
+describe('without ADMIN_TOKEN', () => {
+  test('players can still add cases; anonymous writes are refused', async () => {
     const ro = createApp(stores, { ...config, adminToken: '' }).listen(0)
-    await new Promise((r) => ro.once('listening', r))
-    const url = `http://127.0.0.1:${(ro.address() as AddressInfo).port}/api/cases`
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' }, body: '{}' })
-    assert.equal(res.status, 503)
-    ro.close()
+    try {
+      await new Promise((r) => ro.once('listening', r))
+      const url = `http://127.0.0.1:${(ro.address() as AddressInfo).port}/api/cases`
+      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' }, body: '{}' })
+      assert.equal(res.status, 401)
+    } finally {
+      ro.close()
+    }
   })
 })

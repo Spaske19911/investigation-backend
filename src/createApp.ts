@@ -42,7 +42,7 @@ export function createApp({ cases: store, accounts, rooms }: Stores, config: Con
   app.get('/', (_req, res) => {
     res.json({ name: 'Noir Casefiles API', health: '/health', cases: '/api/cases', rooms: '/api/rooms' })
   })
-  app.use('/api/cases', casesRouter(store, config))
+  app.use('/api/cases', casesRouter(store, config, accounts))
   app.use('/api/auth', authRouter(accounts))
   app.use('/api/progress', progressRouter(accounts))
   app.use('/api/solves', solvesRouter(accounts))

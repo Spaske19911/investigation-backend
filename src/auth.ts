@@ -1,7 +1,14 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import type { RequestHandler } from 'express'
+import type { Request, RequestHandler } from 'express'
 
 const digest = (s: string) => createHash('sha256').update(s).digest()
+
+/** True when the request carries the admin token (false if none is configured). */
+export function isAdminRequest(adminToken: string, req: Request): boolean {
+  if (!adminToken) return false
+  const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') ?? '')
+  return Boolean(match) && timingSafeEqual(digest(match![1].trim()), digest(adminToken))
+}
 
 /**
  * Writes need `Authorization: Bearer <ADMIN_TOKEN>`. With no token configured

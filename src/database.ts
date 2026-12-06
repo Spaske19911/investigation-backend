@@ -16,6 +16,11 @@ const SCHEMA = [
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
   )`,
+  // Who added each case through the game (cases loaded with the admin key or the seed script have no row).
+  `CREATE TABLE IF NOT EXISTS case_owners (
+    case_id  TEXT PRIMARY KEY,
+    user_id  TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS users (
     id             TEXT PRIMARY KEY,
     email          TEXT NOT NULL UNIQUE,
