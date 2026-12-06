@@ -109,4 +109,6 @@ export interface LibraryEntry {
   scenario: Scenario
   origin: CaseOrigin
   addedAt?: number
+  /** Online cases: the player who uploaded it (null = added with the admin key). */
+  ownerId?: string | null
 }

@@ -190,7 +190,11 @@ describe('rooms API', () => {
     assert.match(note.body.result.cardId, /^note_/)
     assert.equal(note.body.state.cards[note.body.result.cardId].blockKey, 'doc-police:3')
     assert.equal((await action(policeToken, plain)).body.result.outcome, 'duplicate')
-    // The same clue pinned again (any block) is a duplicate
+    // A different block holding a clue that is already up still pins, as a plain card
+    const again = await action(marko.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), blockKey: 'doc-transcript:9', x: 0, y: 0 })
+    assert.equal(again.body.result.outcome, 'added')
+    assert.match(again.body.result.cardId, /^note_/)
+    // Old clients (no block key): the same clue again is a duplicate
     const dup = await action(marko.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), x: 0, y: 0 })
     assert.equal(dup.body.result.outcome, 'duplicate')
     assert.equal(dup.body.result.cardId, 'c_nikola_alibi')

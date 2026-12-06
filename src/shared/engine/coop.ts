@@ -287,12 +287,14 @@ export function applyRoomAction(
       const cards = Object.values(state.cards)
       const sameBlock = blockKey ? cards.find((c) => c.blockKey === blockKey) : undefined
       if (sameBlock) return { state, result: { ok: true, outcome: 'duplicate', cardId: sameBlock.id } }
-      // One card per clue the block holds, or a note if it holds none (matched on the full text, then clipped).
+      // One card per clue the block holds that isn't on the board yet; otherwise a plain card
+      // (no clue, or its clue was pinned from another block). Every block can be pinned once.
       const pins = blockPins(scenario.clues, action.documentId, text).map((p) => ({ ...p, excerpt: clip(p.excerpt) }))
       const fresh = pins.filter((p) => !state.cards[p.clueId])
-      if (pins.length > 0 && fresh.length === 0) return { state, result: { ok: true, outcome: 'duplicate', cardId: pins[0].clueId } }
       const excerpt = clip(text)
-      if (pins.length === 0) {
+      if (!blockKey && fresh.length === 0) {
+        // Old clients without block keys: dedupe by clue, then by text.
+        if (pins.length > 0) return { state, result: { ok: true, outcome: 'duplicate', cardId: pins[0].clueId } }
         const twin = cards.find((c) => c.sourceDocumentId === action.documentId && foldText(c.excerpt) === foldText(excerpt))
         if (twin) return { state, result: { ok: true, outcome: 'duplicate', cardId: twin.id } }
       }
