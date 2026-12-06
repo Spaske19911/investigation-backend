@@ -89,7 +89,8 @@ export interface RoomState {
 
 /** What a player may do to the room (POST /api/rooms/:code/action). */
 export type RoomAction =
-  | { type: 'PIN_TEXT'; documentId: DocumentId; text: string; x: number; y: number }
+  /** `text`: the sentence, line or row clicked; it must hold a clue of that file (`clueId` picks one if it holds several). */
+  | { type: 'PIN_TEXT'; documentId: DocumentId; text: string; x: number; y: number; clueId?: ClueId }
   | { type: 'MOVE_CARDS'; moves: { id: ClueId; x: number; y: number }[] }
   | { type: 'REMOVE_CARD'; id: ClueId }
   | { type: 'CONNECT'; a: ClueId; b: ClueId }

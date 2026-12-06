@@ -96,7 +96,7 @@ curl -X POST localhost:8787/api/cases \
 | POST | `/api/rooms/:code/leave` | 🔑 Frees the seat in the lobby. Mid-case the player stays a member |
 | POST | `/api/rooms/:code/chat` | 🔑 `{ text }`, up to 500 characters. Members only. Returns 201 `{ message }` |
 | GET | `/api/rooms/:code/case` | 🔑 The case as this player may see it, plus `access` (who holds each file) |
-| POST | `/api/rooms/:code/action` | 🔑 `{ action }`: `PIN_TEXT`, `MOVE_CARDS`, `REMOVE_CARD`, `CONNECT`, `DISCONNECT`, `UNLOCK_ENVELOPE`, `REVEAL_HINT`, `UPDATE_DEDUCTION` or `SIGN_OFF_DEDUCTION`. Returns `{ result, version, state }` |
+| POST | `/api/rooms/:code/action` | 🔑 `{ action }`: `PIN_TEXT` (`{ documentId, text, x, y, clueId? }`; the text must hold a clue of a file the player holds, else 400), `MOVE_CARDS`, `REMOVE_CARD`, `CONNECT`, `DISCONNECT`, `UNLOCK_ENVELOPE`, `REVEAL_HINT`, `UPDATE_DEDUCTION` or `SIGN_OFF_DEDUCTION`. Returns `{ result, version, state }` |
 
 - The room logic is `src/shared/engine/coop.ts`, which is shared with the game.
 - Every change is a compare-and-swap on the room's `version`, retried when two

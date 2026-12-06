@@ -147,14 +147,17 @@ describe('rooms API', () => {
     assert.equal(doc('doc-transcript')(mine).blocks.length, 0)
     assert.deepEqual(mine.access['doc-transcript'].heldBy, ['Marko'])
     assert.equal(doc('doc-alarm')(mine).blocks.length, 0) // sealed
-    assert.deepEqual(mine.scenario.clues, [])
+    // Only the clues of her own open files (so her desk knows the leads), never marked as red herrings
+    assert.ok(mine.scenario.clues.length > 0)
+    assert.ok(mine.scenario.clues.every((c: Json) => mine.access[c.sourceDocumentId].readable && !('isRedHerring' in c)))
+    assert.ok(!mine.scenario.clues.some((c: Json) => c.sourceDocumentId === 'doc-transcript' || c.sourceDocumentId === 'doc-alarm'))
     assert.deepEqual(mine.scenario.rules, [])
     assert.ok(mine.scenario.deduction.questions.every((q: Json) => q.correctAnswerIds.length === 0))
     assert.ok(mine.scenario.suspects.every((s: Json) => !('involvement' in s)))
     assert.equal(mine.scenario.solution.headline, '')
   })
 
-  test('pins: only from your own files; clue or note decided by the server', async () => {
+  test('pins: only leads from your own files, one card per clue', async () => {
     const action = (token: string, a: Json) => call('POST', `/api/rooms/${code}/action`, { action: a }, token)
     const blocked = await action(ana.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), x: 0, y: 0 })
     assert.equal(blocked.status, 403)
@@ -166,12 +169,17 @@ describe('rooms API', () => {
     const parkingToken = pinner.id === ana.user.id ? ana.token : marko.token
     const parking = await action(parkingToken, { type: 'PIN_TEXT', documentId: parkingDoc, text: phrase('c_parking'), x: 300, y: 10 })
     assert.equal(parking.body.result.cardId, 'c_parking')
-    const note = await action(ana.token, { type: 'PIN_TEXT', documentId: 'doc-police', text: 'Some words that match no clue at all here', x: 0, y: 200 })
-    assert.match(note.body.result.cardId, /^note_/)
-    const dup = await action(marko.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), x: 0, y: 0 })
+    // Text that holds no clue is not a lead: no note cards
+    const policeHolder = alibi.body.state.players.find((p: Json) => p.roles.includes(documentRoles(scenario).get('doc-police')))
+    const policeToken = policeHolder.id === ana.user.id ? ana.token : marko.token
+    const note = await action(policeToken, { type: 'PIN_TEXT', documentId: 'doc-police', text: 'Some words that match no clue at all here', x: 0, y: 200 })
+    assert.equal(note.status, 400)
+    assert.equal(note.body.state.order.length, 2)
+    // A clueId that the text doesn't hold is ignored in favour of the clue it does hold
+    const dup = await action(marko.token, { type: 'PIN_TEXT', documentId: 'doc-transcript', text: phrase('c_nikola_alibi'), clueId: 'c_parking', x: 0, y: 0 })
     assert.equal(dup.body.result.outcome, 'duplicate')
-    // the feed says the same for clues and notes
-    const pins = note.body.state.events.filter((e: Json) => e.kind === 'pin')
+    assert.equal(dup.body.result.cardId, 'c_nikola_alibi')
+    const pins = dup.body.state.events.filter((e: Json) => e.kind === 'pin')
     assert.ok(pins.every((e: Json) => /pinned a card$/.test(e.title)))
     assert.equal((await action(ana.token, { type: 'BOGUS' })).status, 400)
   })

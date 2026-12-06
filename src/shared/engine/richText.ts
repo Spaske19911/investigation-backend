@@ -2,9 +2,10 @@
 import type { ClueId, ClueNode, DocumentBlock, DocumentId, RichText } from '../types/scenario.js'
 
 /**
- * Documents are plain text. The player can pin any sentence or any selected
- * span to the board; a pin becomes a clue card when it matches one of the
- * clue's `matchPhrases` in the same document, otherwise a plain note.
+ * Documents are plain text. Only a whole reading unit that holds a clue can be
+ * pinned: a sentence of a paragraph or note, a dialogue line, a table row, a
+ * form field or a heading. A unit holds a clue when it contains (most of) one
+ * of the clue's `matchPhrases` from the same document.
  *
  * Cases written before this used inline `[[clueId|phrase]]` markup. It is
  * converted on load (see migrateClueMarkup); `plainText` strips any leftovers.
@@ -136,4 +137,49 @@ export function matchingClues(clues: readonly ClueNode[], docId: DocumentId, tex
     if (best) hits.push({ id: clue.id, ...best })
   }
   return hits.sort((a, b) => a.at - b.at || b.coverage - a.coverage).map((h) => h.id)
+}
+
+/** One pinnable unit of a document: what is matched against the clues, and what the card shows. */
+export interface PinSegment {
+  /** Text matched against match phrases. */
+  text: string
+  /** The card's excerpt. */
+  excerpt: string
+}
+
+/** A table row as a card excerpt: non-empty cells joined with " · ". */
+export const rowExcerpt = (cells: RichText[]) => cells.map((c) => plainText(c).trim()).filter(Boolean).join(' · ')
+
+/** Every unit a player could click, in reading order (see the module comment). */
+export function pinSegments(blocks: DocumentBlock[]): PinSegment[] {
+  const out: PinSegment[] = []
+  const whole = (text: string, excerpt = text) => out.push({ text, excerpt })
+  for (const block of blocks) {
+    switch (block.type) {
+      case 'heading':
+        whole(plainText(block.text))
+        break
+      case 'paragraph':
+      case 'note':
+        for (const sentence of splitSentences(plainText(block.text))) if (sentence.trim()) whole(sentence.trim())
+        break
+      case 'fields':
+        block.fields.forEach((f) => whole(plainText(f.value), `${f.label}: ${plainText(f.value)}`))
+        break
+      case 'dialogue':
+        block.lines.forEach((l) => whole(plainText(l.text), `${l.speaker}: ${plainText(l.text)}`))
+        break
+      case 'table':
+        block.rows.forEach((row) => whole(row.map(plainText).join(' '), rowExcerpt(row)))
+        break
+      case 'section':
+        out.push(...pinSegments(block.blocks))
+        break
+      case 'stamp':
+      case 'signature':
+      case 'divider':
+        break
+    }
+  }
+  return out
 }

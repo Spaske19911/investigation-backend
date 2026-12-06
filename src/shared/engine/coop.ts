@@ -5,7 +5,7 @@ import { COOP_ROLE_IDS, type CoopRoleId, type DocumentId, type DocumentKind, typ
 import { evaluateDeduction, findRoleConflicts, penaltySeconds } from './deduction.js'
 import { rotationFor } from './layout.js'
 import { codeMatches } from './passcode.js'
-import { foldText, matchingClues } from './richText.js'
+import { matchingClues } from './richText.js'
 import { envelopesUnlockedBy, findNewlyTriggeredRules, pairKey } from './rules.js'
 
 /**
@@ -177,7 +177,8 @@ export function caseForPlayer(scenario: Scenario, state: RoomState, playerId: st
     ...scenario,
     suspects: scenario.suspects.map(({ involvement: _hidden, ...s }) => s),
     documents: scenario.documents.map((d) => (access[d.id].readable ? d : { ...d, blocks: [] })),
-    clues: [],
+    // Only the clues of this player's own files, so their desk knows which sentences are leads (never which are red herrings).
+    clues: scenario.clues.filter((c) => access[c.sourceDocumentId]?.readable).map(({ isRedHerring: _hidden, ...c }) => c),
     envelopes: scenario.envelopes.map((e) => ({
       ...e,
       revealText: unlocked.has(e.id) ? e.revealText : '',
@@ -207,7 +208,9 @@ export function parseRoomAction(raw: unknown): RoomAction | null {
       const text = str(a.text, 5000)
       const x = num(a.x)
       const y = num(a.y)
-      return documentId && text && x !== null && y !== null ? { type: a.type, documentId, text, x, y } : null
+      const clueId = a.clueId === undefined ? undefined : str(a.clueId, 100)
+      if (clueId === null) return null
+      return documentId && text && x !== null && y !== null ? { type: a.type, documentId, text, x, y, ...(clueId ? { clueId } : {}) } : null
     }
     case 'MOVE_CARDS': {
       if (!Array.isArray(a.moves) || a.moves.length === 0 || a.moves.length > MAX_CARDS) return null
@@ -281,17 +284,14 @@ export function applyRoomAction(
       if (!text) return fail(state, 'Nothing to pin.', 400)
       if (state.order.length >= MAX_CARDS) return fail(state, 'The board is full.')
       const excerpt = text.length > MAX_EXCERPT ? `${text.slice(0, MAX_EXCERPT - 1).trimEnd()}…` : text
+      // Only a lead can be pinned: the text must hold one of this file's clues.
       const matches = matchingClues(scenario.clues, action.documentId, text)
-      let id = matches.find((c) => !state.cards[c]) ?? matches[0]
-      const duplicate = id
-        ? state.cards[id]
-        : Object.values(state.cards).find((c) => c.sourceDocumentId === action.documentId && foldText(c.excerpt) === foldText(excerpt))
-      if (duplicate) return { state, result: { ok: true, outcome: 'duplicate', cardId: duplicate.id } }
-      id ??= ctx.newId('note_')
+      if (matches.length === 0) return fail(state, 'Only leads can be pinned to the board.', 400)
+      const id = action.clueId && matches.includes(action.clueId) ? action.clueId : (matches.find((c) => !state.cards[c]) ?? matches[0])
+      if (state.cards[id]) return { state, result: { ok: true, outcome: 'duplicate', cardId: id } }
       const z = Object.values(state.cards).reduce((m, c) => Math.max(m, c.z), 0) + 1
       const card = { id, excerpt, sourceDocumentId: action.documentId, x: action.x, y: action.y, rotation: rotationFor(id), z, pinnedBy: playerId }
       const next = { ...state, cards: { ...state.cards, [id]: card }, order: [...state.order, id] }
-      // Same message for clues and notes: the feed must not reveal which pins matter.
       return {
         state: addEvent(next, { at: now, kind: 'pin', by: playerId, title: `${player.name} pinned a card`, message: short(excerpt) }),
         result: { ok: true, outcome: 'added', cardId: id },
