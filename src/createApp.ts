@@ -5,6 +5,7 @@ import type { AccountStore } from './accounts.js'
 import type { CaseStore } from './db.js'
 import { authRouter } from './routes/auth.js'
 import { casesRouter } from './routes/cases.js'
+import { partnerRouter } from './routes/partner.js'
 import { progressRouter } from './routes/progress.js'
 import { roomsRouter } from './routes/rooms.js'
 import type { RoomStore } from './rooms.js'
@@ -47,6 +48,7 @@ export function createApp({ cases: store, accounts, rooms }: Stores, config: Con
   app.use('/api/progress', progressRouter(accounts))
   app.use('/api/solves', solvesRouter(accounts))
   app.use('/api/rooms', roomsRouter(rooms, store, accounts))
+  app.use('/api/partner', partnerRouter(accounts, config))
 
   app.use((req, res) => {
     res.status(404).json({ error: `No route ${req.method} ${req.path}` })

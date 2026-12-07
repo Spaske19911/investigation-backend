@@ -50,6 +50,22 @@ token is either a player's session token or the `ADMIN_TOKEN`:
 
 The body can be the case itself or `{ "scenario": … }`.
 
+### AI partner
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/partner` | 🔑 `{ available }`: whether `GEMINI_API_KEY` is set |
+| POST | `/api/partner` | 🔑 One chat turn: `{ context, messages }` → `{ reply, connections }`. 503 without a key, 429 past 12 a minute or 400 a day per player |
+
+The game sends only what the player can see: open documents, board cards under
+neutral ids (`card1`, `card2`…), strings, suspects without their role in the
+crime, and the titles of sealed envelopes. The partner (Gemini, prompt in
+`src/partner.ts`) answers in English and may call `connect_clues`; the server
+keeps only strings between two board cards that aren't tied yet and returns them
+for the game to draw. Models are tried in order (`GEMINI_MODELS`, default
+`gemini-3.5-flash-lite,gemini-3.5-flash`), moving on when one is busy or
+takes over 30 s.
+
 ### Accounts and progress
 
 | Method | Path | Notes |
@@ -133,6 +149,7 @@ frontend isn't at `../investigation`.
 2. **Environment variables** (Project, then Settings, then Environment Variables):
    - `ADMIN_TOKEN`: `openssl rand -hex 32`
    - `CORS_ORIGINS` (optional): by default any site may read; set the game's URL to allow only it
+   - `GEMINI_API_KEY` (optional): turns on the AI partner
 3. **Deploy.** Vercel detects Express from `src/server.ts`, which exports the app,
    so no `vercel.json` or build settings are needed.
 4. **Load the cases** into the hosted database from your machine:

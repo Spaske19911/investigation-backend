@@ -23,6 +23,10 @@ export interface Config {
   /** Case ids that belong to cases built into the game and can't be stored. */
   reservedIds: string[]
   bodyLimit: string
+  /** Gemini API key for the AI partner. Empty = the partner is off (503). */
+  geminiApiKey: string
+  /** Models tried in order (the next one when a model is busy). */
+  geminiModels: string[]
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -37,5 +41,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins: list(env.CORS_ORIGINS, ['*']).map((o) => o.replace(/\/+$/, '')), // browsers send no trailing slash
     reservedIds: list(env.RESERVED_IDS, ['harbor-lights']),
     bodyLimit: env.BODY_LIMIT || '5mb',
+    geminiApiKey: env.GEMINI_API_KEY ?? '',
+    geminiModels: list(env.GEMINI_MODELS, ['gemini-3.5-flash-lite', 'gemini-3.5-flash']),
   }
 }
