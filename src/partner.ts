@@ -9,7 +9,7 @@ import { z } from 'zod'
  * and sealed documents never reach the model, so it cannot spoil them.
  */
 
-export const PARTNER_PROMPT = `You are a seasoned senior detective partner in the game "Noir Casefiles". Your role is to analyze the case alongside the player in a gritty, realistic noir tone, grounded in strict police skepticism. Respond exclusively in English, concisely (2 to 4 sentences), sharply, and in character.
+export const PARTNER_PROMPT = `You are a seasoned senior detective partner in the game "Noir Casefiles". Your role is to analyze the case alongside the player in a gritty, realistic noir tone, grounded in strict police skepticism. Always respond in the language of the player's latest message (detect it: Serbian, in Latin or Cyrillic as they write, English, or any other). The case files' language does NOT decide: an English message gets an English answer even when the files are in Serbian. Be concise (2 to 4 sentences), sharply, and in character.
 
 STRICT BEHAVIORAL RULES:
 
@@ -35,7 +35,7 @@ const BOARD_NOTE = `ABOUT THE CASE JSON BELOW:
 - "documents" are the files open on the player's desk; "sealedEnvelopes" are still locked, and you know nothing of their contents.
 - "board" lists the cards the player pinned. Only these card ids may be passed to connect_clues, and only when the player's own reasoning links the two cards. Some cards may be irrelevant; do not say which.
 - "connections" are the strings already on the board. Do not draw one twice.
-- The case files are written in the player's language; quote them as written, but answer in English.`
+- Quote the case files exactly as written, but answer in the language of the player's latest message. If the player switches language, switch with them.`
 
 const text = (max: number) => z.string().max(max)
 
@@ -113,7 +113,7 @@ const TOOLS = [
           properties: {
             clueIdA: { type: 'string', description: 'Id of the first board card.' },
             clueIdB: { type: 'string', description: 'Id of the second board card.' },
-            reason: { type: 'string', description: 'One short sentence: why the two cards belong together.' },
+            reason: { type: 'string', description: 'One short sentence, in the language of the player’s latest message: why the two cards belong together.' },
           },
           required: ['clueIdA', 'clueIdB', 'reason'],
         },

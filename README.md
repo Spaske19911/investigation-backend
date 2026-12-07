@@ -60,7 +60,7 @@ The body can be the case itself or `{ "scenario": … }`.
 The game sends only what the player can see: open documents, board cards under
 neutral ids (`card1`, `card2`…), strings, suspects without their role in the
 crime, and the titles of sealed envelopes. The partner (Gemini, prompt in
-`src/partner.ts`) answers in English and may call `connect_clues`; the server
+`src/partner.ts`) answers in the language the player writes in and may call `connect_clues`; the server
 keeps only strings between two board cards that aren't tied yet and returns them
 for the game to draw. Models are tried in order (`GEMINI_MODELS`, default
 `gemini-3.5-flash-lite,gemini-3.5-flash`), moving on when one is busy or
